@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Kilo Takibi</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            padding-bottom: 70px;
+        }
+
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .hamburger-menu {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 6px;
+            border-radius: 30px;
+        }
+        .hamburger-menu span {
+            width: 22px;
+            height: 2px;
+            background: var(--text-primary);
+            border-radius: 2px;
+            transition: all 0.2s;
+        }
+        .hamburger-menu.open span:nth-child(1) {
+            transform: rotate(45deg) translate(5px, 5px);
+        }
+        .hamburger-menu.open span:nth-child(2) {
+            opacity: 0;
+        }
+        .hamburger-menu.open span:nth-child(3) {
+            transform: rotate(-45deg) translate(5px, -5px);
+        }
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            z-index: 1000;
+            transition: left 0.3s ease;
+        }
+        .sidebar.open {
+            left: 0;
+        }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .sidebar-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sidebar-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .sidebar-close {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sidebar-content {
+            padding: 16px;
+        }
+        .sidebar-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .sidebar-section-title i:last-child {
+            font-size: 12px;
+            transition: transform 0.2s;
+            margin-left: auto;
+        }
+        .sidebar-section-title i.rotate {
+            transform: rotate(180deg);
+        }
+        .sidebar-submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding-left: 28px;
+        }
+        .sidebar-submenu.open {
+            max-height: 200px;
+        }
+        .sidebar-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-radius: 16px;
+            margin-bottom: 4px;
+        }
+        .sidebar-item:hover {
+            background: var(--primary-soft);
+        }
+        .sidebar-item i {
+            width: 24px;
+            color: var(--primary);
+        }
+        .stats-page-container {
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+        .month-selector {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .month-nav-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .current-month {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        /* Gün Seçici - Açılır Kapanır */
+        .days-collapsible {
+            background: var(--bg-card);
+            border-radius: 24px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .days-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            cursor: pointer;
+            background: var(--bg-card);
+        }
+        .days-header span {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .days-header i {
+            transition: transform 0.3s;
+            color: var(--primary);
+        }
+        .days-header i.open {
+            transform: rotate(180deg);
+        }
+        .days-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding: 0 16px;
+        }
+        .days-content.open {
+            max-height: 400px;
+            padding: 0 16px 16px 16px;
+        }
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+        .weekday-label {
+            text-align: center;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            padding: 8px 0 4px 0;
+        }
+        .day-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .day-btn:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+        }
+        .day-btn.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .day-btn.has-data {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .day-btn.empty {
+            visibility: hidden;
+            pointer-events: none;
+        }
+        
+        .weight-input-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+        .weight-input-card label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+        .weight-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .weight-input {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 12px 16px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .weight-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .save-weight-btn {
+            background: var(--primary);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+        .chart-card h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .chart-container {
+            height: 220px;
+            position: relative;
+        }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .stats-table th,
+        .stats-table td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        .stats-table th {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 11px;
+        }
+        .change-up {
+            color: #4caf50;
+        }
+        .change-down {
+            color: #f44336;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 16px;
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            gap: 3px;
+        }
+        .nav-item i {
+            font-size: 20px;
+        }
+        .nav-item.active {
+            color: var(--primary);
+        }
+        .btn-link {
+            background: var(--primary-soft);
+            color: var(--primary);
+            padding: 6px 12px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 12px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 13px;
+            animation: fadeOut 2s forwards;
+            white-space: nowrap;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        .sidebar-footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+}
+
+.sidebar-footer .sidebar-item {
+    margin-bottom: 0;
+    justify-content: center;
+}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="top-bar">
+            <div class="logo">
+                <button class="hamburger-menu" id="hamburgerBtn">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <i class="fas fa-dumbbell"></i> AI FitCoach
+            </div>
+            <div>
+                <a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a>
+                <span id="userNameDisplay"></span>
+            </div>
+        </div>
+
+        <!-- Sidebar Menü -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-chart-line"></i> Menü</h3>
+                <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="sidebar-content">
+                <div class="sidebar-section-title" id="statsSectionTitle">
+                    <i class="fas fa-chart-simple"></i> İstatistikler
+                    <i class="fas fa-chevron-down" id="statsArrow"></i>
+                </div>
+                <div class="sidebar-submenu" id="statsSubmenu">
+                    <div class="sidebar-item" onclick="window.location.href='stats-weight.html'">
+                        <i class="fas fa-weight-scale"></i>
+                        <span>Kilo</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'">
+                        <i class="fas fa-percent"></i>
+                        <span>Yağ</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'">
+                        <i class="fas fa-dumbbell"></i>
+                        <span>Ağırlık</span>
+                    </div>
+                </div>
+
+                
+
+                <div class="sidebar-item" onclick="window.location.href='stats-contact.html'">
+    <i class="fas fa-envelope"></i>
+    <span>Bize Ulaşın</span>
+</div>
+<div class="sidebar-item" onclick="window.location.href='stats-about.html'">
+        <i class="fas fa-info-circle"></i>
+        <span>Hakkımızda</span>
+    </div>
+            </div>
+        </div>
+
+
+</div>
+
+        <div class="stats-page-container">
+            <!-- Ay Seçici -->
+            <div class="month-selector">
+                <button class="month-nav-btn" id="prevMonthBtn"><i class="fas fa-chevron-left"></i></button>
+                <div class="current-month" id="currentMonthDisplay"></div>
+                <button class="month-nav-btn" id="nextMonthBtn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+
+            <!-- Gün Seçici - Açılır Kapanır -->
+            <div class="days-collapsible">
+                <div class="days-header" id="daysHeader">
+                    <span><i class="fas fa-calendar-day"></i> Gün Seç</span>
+                    <i class="fas fa-chevron-down" id="daysArrow"></i>
+                </div>
+                <div class="days-content" id="daysContent">
+                    <div class="days-grid" id="daysGrid"></div>
+                </div>
+            </div>
+
+            <!-- Kilo Girişi -->
+            <div class="weight-input-card">
+                <label>Kilonuzu girin (kg)</label>
+                <div class="weight-input-group">
+                    <input type="number" id="weightInput" class="weight-input" step="0.1" placeholder="Örn: 75.5">
+                    <button class="save-weight-btn" id="saveWeightBtn">Kaydet</button>
+                </div>
+            </div>
+
+            <!-- Grafik -->
+            <div class="chart-card">
+                <h4>Kilo Değişim Grafiği (Aylık)</h4>
+                <div class="chart-container">
+                    <canvas id="weightChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tablo -->
+            <div class="chart-card">
+                <h4>Kilo Değişim Listesi</h4>
+                <div style="overflow-x: auto;">
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Kilo (kg)</th>
+                                <th>Değişim</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span>ANA SAYFA</span></a>
+            <a href="food.html" class="nav-item"><i class="fas fa-utensils"></i><span>KALORİ</span></a>
+            <a href="dashboard.html" class="nav-item"><i class="fas fa-calendar-alt"></i><span>ANTRENMAN</span></a>
+            <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span>GELİŞİM</span></a>
+            <a href="profile.html" class="nav-item"><i class="fas fa-user"></i><span>PROFİL</span></a>
+        </nav>
+    </div>
+
+    <script>
+        // Sidebar menü aç/kapa
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarClose = document.getElementById('sidebarClose');
+
+        function openSidebar() {
+            sidebar.classList.add('open');
+            sidebarOverlay.classList.add('open');
+            hamburgerBtn.classList.add('open');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('open');
+            hamburgerBtn.classList.remove('open');
+        }
+
+        if (hamburgerBtn) {
+            hamburgerBtn.addEventListener('click', openSidebar);
+            sidebarClose.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+        }
+
+        // İstatistikler alt menü aç/kapa
+        const statsSectionTitle = document.getElementById('statsSectionTitle');
+        const statsSubmenu = document.getElementById('statsSubmenu');
+        const statsArrow = document.getElementById('statsArrow');
+
+        if (statsSectionTitle) {
+            statsSectionTitle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                statsSubmenu.classList.toggle('open');
+                statsArrow.classList.toggle('rotate');
+            });
+        }
+
+        // Gün seçici aç/kapa
+        const daysHeader = document.getElementById('daysHeader');
+        const daysContent = document.getElementById('daysContent');
+        const daysArrow = document.getElementById('daysArrow');
+
+        if (daysHeader) {
+            daysHeader.addEventListener('click', () => {
+                daysContent.classList.toggle('open');
+                daysArrow.classList.toggle('open');
+            });
+        }
+
+        // Kilo Verileri
+        let weightData = [];
+        let currentDate = new Date();
+        let selectedDay = null;
+        let chart = null;
+
+        const weekDays = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+
+        function formatDate(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDisplayDate(date) {
+            return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+        }
+
+        function getDaysInMonth(year, month) {
+            return new Date(year, month + 1, 0).getDate();
+        }
+
+        function getFirstDayIndex(year, month) {
+            const firstDay = new Date(year, month, 1).getDay();
+            return firstDay === 0 ? 6 : firstDay - 1;
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('weightData');
+            if (saved) {
+                weightData = JSON.parse(saved);
+            }
+            const today = new Date();
+            if (currentDate.getMonth() === today.getMonth() && currentDate.getFullYear() === today.getFullYear()) {
+                selectedDay = today.getDate();
+            } else {
+                selectedDay = null;
+            }
+            updateUI();
+        }
+
+        function saveData() {
+            localStorage.setItem('weightData', JSON.stringify(weightData));
+        }
+
+        function getWeightForDate(date) {
+            const dateStr = formatDate(date);
+            const entry = weightData.find(w => w.date === dateStr);
+            return entry ? entry.value : null;
+        }
+
+        function renderDays() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const daysInMonth = getDaysInMonth(year, month);
+            const firstDayIndex = getFirstDayIndex(year, month);
+            const daysGrid = document.getElementById('daysGrid');
+
+            if (!daysGrid) return;
+            daysGrid.innerHTML = '';
+
+            weekDays.forEach(day => {
+                const weekdayDiv = document.createElement('div');
+                weekdayDiv.className = 'weekday-label';
+                weekdayDiv.textContent = day;
+                daysGrid.appendChild(weekdayDiv);
+            });
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'day-btn empty';
+                daysGrid.appendChild(emptyDiv);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const dateStr = formatDate(date);
+                const hasData = weightData.some(w => w.date === dateStr);
+                const isSelected = selectedDay === day;
+
+                const dayBtn = document.createElement('button');
+                dayBtn.className = `day-btn ${hasData ? 'has-data' : ''} ${isSelected ? 'selected' : ''}`;
+                dayBtn.textContent = day;
+                dayBtn.onclick = () => selectDay(day);
+                daysGrid.appendChild(dayBtn);
+            }
+        }
+
+        function selectDay(day) {
+            selectedDay = day;
+            renderDays();
+
+            const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+            const weight = getWeightForDate(date);
+            const weightInput = document.getElementById('weightInput');
+            if (weightInput) {
+                weightInput.value = weight !== null ? weight : '';
+            }
+        }
+
+        function updateMonthDisplay() {
+            const monthNames = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+            document.getElementById('currentMonthDisplay').textContent = `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+            renderDays();
+            drawChart();
+        }
+
+        function changeMonth(delta) {
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            const today = new Date();
+            if (currentDate.getMonth() === today.getMonth() && currentDate.getFullYear() === today.getFullYear()) {
+                selectedDay = today.getDate();
+            } else {
+                selectedDay = null;
+            }
+            updateMonthDisplay();
+            const weightInput = document.getElementById('weightInput');
+            if (weightInput) weightInput.value = '';
+        }
+
+        function saveWeight() {
+            const input = document.getElementById('weightInput');
+            const value = parseFloat(input.value);
+
+            if (isNaN(value) || value <= 0 || value > 300) {
+                showToast('Geçerli bir kilo girin (1-300 kg)', 'error');
+                return;
+            }
+
+            if (!selectedDay) {
+                showToast('Lütfen bir gün seçin', 'error');
+                return;
+            }
+
+            const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), selectedDay);
+            const dateStr = formatDate(date);
+
+            const existingIndex = weightData.findIndex(w => w.date === dateStr);
+            if (existingIndex !== -1) {
+                weightData[existingIndex].value = value;
+            } else {
+                weightData.push({ date: dateStr, value: value });
+            }
+
+            weightData.sort((a, b) => new Date(a.date) - new Date(b.date));
+            saveData();
+            renderDays();
+            drawChart();
+            showToast('Kilo kaydedildi!', 'success');
+        }
+
+        function drawChart() {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            const monthData = weightData.filter(w => {
+                const date = new Date(w.date);
+                return date.getFullYear() === year && date.getMonth() === month;
+            });
+
+            monthData.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            let labels = [];
+            let values = [];
+            let changes = [];
+
+            if (monthData.length > 0) {
+                labels = monthData.map(d => {
+                    const date = new Date(d.date);
+                    return `${date.getDate()}/${date.getMonth() + 1}`;
+                });
+                values = monthData.map(d => d.value);
+
+                for (let i = 0; i < monthData.length; i++) {
+                    if (i === 0) {
+                        changes.push({ value: monthData[i].value, change: 0 });
+                    } else {
+                        const change = monthData[i].value - monthData[i - 1].value;
+                        changes.push({ value: monthData[i].value, change: change });
+                    }
+                }
+            }
+
+            if (chart) chart.destroy();
+
+            if (monthData.length === 0) {
+                chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Henüz veri yok'],
+                        datasets: [{
+                            label: 'Kilo (kg)',
+                            data: [0],
+                            borderColor: '#ff4d4d',
+                            backgroundColor: 'rgba(255, 77, 77, 0.1)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { tooltip: { enabled: false }, legend: { display: false } }
+                    }
+                });
+                updateTable([], []);
+                return;
+            }
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Kilo (kg)',
+                        data: values,
+                        borderColor: '#ff4d4d',
+                        backgroundColor: 'rgba(255, 77, 77, 0.1)',
+                        tension: 0.3,
+                        fill: true,
+                        pointBackgroundColor: '#ff4d4d',
+                        pointBorderColor: '#fff',
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.raw} kg` } }
+                    },
+                    scales: {
+                        y: { title: { display: true, text: 'Kilo (kg)' }, beginAtZero: false },
+                        x: { title: { display: true, text: 'Gün' } }
+                    }
+                }
+            });
+
+            updateTable(monthData, changes);
+        }
+
+        function updateTable(data, changes) {
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+
+            if (data.length === 0) {
+                tbody.innerHTML = '}<tr><td colspan="3" style="text-align:center;">Bu ayda henüz veri yok</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map((item, i) => {
+                const change = changes[i]?.change || 0;
+                const changeClass = change > 0 ? 'change-up' : (change < 0 ? 'change-down' : '');
+                const changeSign = change > 0 ? `+${change.toFixed(1)}` : (change < 0 ? change.toFixed(1) : '0');
+                return `
+                    <tr>
+                        <td>${formatDisplayDate(new Date(item.date))}</td>
+                        <td>${item.value} kg</td>
+                        <td class="${changeClass}">${changeSign} kg</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                nameSpan.textContent = `👤 ${userData.name || userData.email.split('@')[0]}`;
+            }
+        }
+
+        document.getElementById('prevMonthBtn').addEventListener('click', () => changeMonth(-1));
+        document.getElementById('nextMonthBtn').addEventListener('click', () => changeMonth(1));
+        document.getElementById('saveWeightBtn').addEventListener('click', saveWeight);
+        document.getElementById('weightInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') saveWeight();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateMonthDisplay();
+            updateUserName();
+        });
+
+        function updateUI() {
+            updateMonthDisplay();
+            const weightInput = document.getElementById('weightInput');
+            if (weightInput && selectedDay) {
+                const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), selectedDay);
+                const weight = getWeightForDate(date);
+                weightInput.value = weight !== null ? weight : '';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Hoş Geldiniz</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            height: 100vh;
+            background: var(--bg-primary);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Sağ üst Atla butonu */
+        .skip-top {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            z-index: 100;
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 30px;
+            transition: all 0.2s;
+        }
+
+        .skip-top:hover {
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        /* Slider Container */
+        .slider-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .slides-container {
+            display: flex;
+            transition: transform 0.4s ease;
+            height: 100%;
+        }
+
+        .slide {
+            min-width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 24px;
+            text-align: center;
+        }
+
+        .slide-icon {
+            width: 90px;
+            height: 90px;
+            background: var(--primary-soft);
+            border-radius: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .slide-icon i {
+            font-size: 42px;
+            color: var(--primary);
+        }
+
+        .slide-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        .slide-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 28px;
+            max-width: 280px;
+        }
+
+        .slide-features {
+            text-align: left;
+            width: 100%;
+            max-width: 280px;
+            margin-top: 8px;
+        }
+
+        .slide-feature {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+
+        .slide-feature i {
+            width: 20px;
+            font-size: 13px;
+            color: var(--primary);
+        }
+
+        /* Alt Bölüm - Sabit butonlar */
+        .bottom-fixed {
+            position: sticky;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-primary);
+            padding: 16px 24px 24px 24px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        /* Nokta Göstergeleri */
+        .dots-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .dot.active {
+            width: 20px;
+            background: var(--primary);
+        }
+
+        /* Butonlar */
+        .buttons-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .next-btn {
+            background: var(--primary);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .back-btn:hover, .next-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Son Slayt Butonları */
+        .last-slide-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .last-back-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .get-started-btn {
+            background: var(--primary);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .last-back-btn:hover, .get-started-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Animasyon */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide {
+            animation: fadeInUp 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sağ üst Atla butonu -->
+        <button class="skip-top" id="skipTopBtn">Atla</button>
+        
+        <!-- Slider Alanı -->
+        <div class="slider-container">
+            <div class="slides-container" id="slidesContainer">
+                <!-- Slide 1 - AI Koç -->
+                <div class="slide">
+                    <div class="slide-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="slide-title">AI Koç Asistanı</div>
+                    <div class="slide-desc">
+                        Yapay zeka destekli koçumuzla antrenman ve beslenme sorularınıza anında yanıt alın.
+                    </div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>7/24 kişisel fitness koçu</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Antrenman önerileri</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Beslenme tavsiyeleri</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 2 - Antrenman Programları -->
+                <div class="slide">
+                    <div class="slide-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="slide-title">Antrenman Programları</div>
+                    <div class="slide-desc">
+                        Kendi antrenman programlarını oluştur, örnek programlardan faydalan ve gelişimini takip et.
+                    </div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Kişiselleştirilmiş programlar</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Hazır örnek programlar</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Programlarını paylaş</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 3 - Beslenme Takibi -->
+                <div class="slide">
+                    <div class="slide-icon">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <div class="slide-title">Beslenme Takibi</div>
+                    <div class="slide-desc">
+                        Günlük kalori ve makro değerlerini takip et, sağlıklı beslenme alışkanlıkları kazan.
+                    </div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Kalori hesaplama</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Protein, karbonhidrat, yağ takibi</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Su tüketim takibi</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 4 - Gelişim Takibi -->
+                <div class="slide">
+                    <div class="slide-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="slide-title">Gelişim Takibi</div>
+                    <div class="slide-desc">
+                        Fotoğraflarla gelişimini kaydet, kilo ve vücut ölçülerini takip et.
+                    </div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Gelişim fotoğrafları</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Kilo, yağ, kas takibi</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span>İstatistikler ve grafikler</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sabit Alt Bölüm (Noktalar + Butonlar) -->
+        <div class="bottom-fixed" id="bottomFixed">
+            <!-- Nokta Göstergeleri -->
+            <div class="dots-container" id="dotsContainer"></div>
+            
+            <!-- Normal Slayt Butonları (1-3. slaytlar) -->
+            <div class="buttons-container" id="normalButtons">
+                <button class="back-btn" id="backBtn">Geri</button>
+                <button class="next-btn" id="nextBtn">İleri</button>
+            </div>
+            
+            <!-- Son Slayt Butonları (4. slayt) -->
+            <div class="last-slide-buttons" id="lastSlideButtons" style="display: none;">
+                <button class="last-back-btn" id="lastBackBtn">Geri</button>
+                <button class="get-started-btn" id="getStartedBtn">Hemen Başla</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const slidesContainer = document.getElementById('slidesContainer');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const normalButtons = document.getElementById('normalButtons');
+        const lastSlideButtons = document.getElementById('lastSlideButtons');
+        const skipTopBtn = document.getElementById('skipTopBtn');
+        const backBtn = document.getElementById('backBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const lastBackBtn = document.getElementById('lastBackBtn');
+        const getStartedBtn = document.getElementById('getStartedBtn');
+        
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        let currentSlide = 0;
+        
+        // Noktaları oluştur
+        function createDots() {
+            dotsContainer.innerHTML = '';
+            for (let i = 0; i < totalSlides; i++) {
+                const dot = document.createElement('div');
+                dot.classList.add('dot');
+                if (i === 0) dot.classList.add('active');
+                dot.addEventListener('click', () => goToSlide(i));
+                dotsContainer.appendChild(dot);
+            }
+        }
+        
+        // Slaytı güncelle
+        function updateSlides() {
+            slidesContainer.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            // Noktaları güncelle
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, i) => {
+                if (i === currentSlide) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+            
+            // Butonları güncelle
+            if (currentSlide === totalSlides - 1) {
+                normalButtons.style.display = 'none';
+                lastSlideButtons.style.display = 'flex';
+            } else {
+                normalButtons.style.display = 'flex';
+                lastSlideButtons.style.display = 'none';
+            }
+        }
+        
+        // Sonraki slayt
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlides();
+            }
+        }
+        
+        // Önceki slayt
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlides();
+            }
+        }
+        
+        // Belirli slayta git
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlides();
+        }
+        
+        // Onboarding'i bitir ve login'e git
+        function finishOnboarding() {
+            localStorage.setItem('onboardingCompleted', 'true');
+            window.location.href = 'login.html';
+        }
+        
+        // Event listeners
+        nextBtn.addEventListener('click', nextSlide);
+        backBtn.addEventListener('click', prevSlide);
+        
+        if (lastBackBtn) {
+            lastBackBtn.addEventListener('click', prevSlide);
+        }
+        
+        if (getStartedBtn) {
+            getStartedBtn.addEventListener('click', finishOnboarding);
+        }
+        
+        if (skipTopBtn) {
+            skipTopBtn.addEventListener('click', finishOnboarding);
+        }
+        
+        // Klavye ile navigasyon
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                if (currentSlide === totalSlides - 1) {
+                    finishOnboarding();
+                } else {
+                    nextSlide();
+                }
+            } else if (e.key === 'ArrowLeft') {
+                if (currentSlide > 0) {
+                    prevSlide();
+                }
+            }
+        });
+        
+        // Noktaları oluştur
+        createDots();
+        
+        // Onboarding daha önce tamamlanmış mı kontrol et
+        // if (localStorage.getItem('onboardingCompleted') === 'true') {
+        //     window.location.href = 'login.html';
+        // }
+    </script>
+</body>
+</html>

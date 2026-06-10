@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Hoş Geldiniz</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            height: 100vh;
+            background: var(--bg-primary);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Sağ üst alan */
+        .top-right-area {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Dil Seçici */
+        .language-selector {
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .language-selector:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+        }
+
+        .language-selector i {
+            font-size: 14px;
+            color: var(--primary);
+        }
+
+        .language-selector span {
+            color: var(--text-primary);
+        }
+
+        /* Dil Dropdown */
+        .language-dropdown {
+            position: absolute;
+            top: 40px;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 8px 0;
+            min-width: 100px;
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px);
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .language-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .lang-option {
+            padding: 8px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .lang-option:hover {
+            background: var(--primary-soft);
+        }
+
+        .lang-option.active {
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* Atla butonu */
+        .skip-top {
+            background: transparent;
+            border: none;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 30px;
+            transition: all 0.2s;
+        }
+
+        .skip-top:hover {
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        /* Slider Container */
+        .slider-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .slides-container {
+            display: flex;
+            transition: transform 0.4s ease;
+            height: 100%;
+        }
+
+        .slide {
+            min-width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 24px;
+            text-align: center;
+        }
+
+        .slide-icon {
+            width: 90px;
+            height: 90px;
+            background: var(--primary-soft);
+            border-radius: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .slide-icon i {
+            font-size: 42px;
+            color: var(--primary);
+        }
+
+        .slide-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        .slide-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 28px;
+            max-width: 280px;
+        }
+
+        .slide-features {
+            text-align: left;
+            width: 100%;
+            max-width: 280px;
+            margin-top: 8px;
+        }
+
+        .slide-feature {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+
+        .slide-feature i {
+            width: 20px;
+            font-size: 13px;
+            color: var(--primary);
+        }
+
+        /* Alt Bölüm - Sabit butonlar */
+        .bottom-fixed {
+            position: sticky;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-primary);
+            padding: 16px 24px 24px 24px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        /* Nokta Göstergeleri */
+        .dots-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .dot.active {
+            width: 20px;
+            background: var(--primary);
+        }
+
+        /* Butonlar */
+        .buttons-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .next-btn {
+            background: var(--primary);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .back-btn:hover, .next-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Son Slayt Butonları */
+        .last-slide-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .last-back-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .get-started-btn {
+            background: var(--primary);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .last-back-btn:hover, .get-started-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Animasyon */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide {
+            animation: fadeInUp 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sağ üst alan (Dil + Atla) -->
+        <div class="top-right-area">
+            <!-- Dil Seçici -->
+            <div class="language-selector" id="languageSelector">
+                <i class="fas fa-globe"></i>
+                <span id="currentLangText">TR</span>
+                <i class="fas fa-chevron-down" style="font-size: 10px;"></i>
+                <div class="language-dropdown" id="languageDropdown">
+                    <div class="lang-option active" data-lang="tr">
+                        <i class="fas fa-flag"></i>
+                        <span>Türkçe</span>
+                    </div>
+                    <div class="lang-option" data-lang="en">
+                        <i class="fas fa-flag"></i>
+                        <span>English</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Atla butonu -->
+            <button class="skip-top" id="sk">Atla</button>
+        </div>
+        
+        <!-- Slider Alanı -->
+        <div class="slider-container">
+            <div class="slides-container" id="slidesContainer">
+                <!-- Slide 1 - AI Koç -->
+                <div class="slide" id="slide1">
+                    <div class="slide-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="slide-title" data-i18n="slide1_title">AI Koç Asistanı</div>
+                    <div class="slide-desc" data-i18n="slide1_desc">Yapay zeka destekli koçumuzla antrenman ve beslenme sorularınıza anında yanıt alın.</div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide1_feat1">7/24 kişisel fitness koçu</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide1_feat2">Antrenman önerileri</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide1_feat3">Beslenme tavsiyeleri</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 2 - Antrenman Programları -->
+                <div class="slide" id="slide2">
+                    <div class="slide-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="slide-title" data-i18n="slide2_title">Antrenman Programları</div>
+                    <div class="slide-desc" data-i18n="slide2_desc">Kendi antrenman programlarını oluştur, örnek programlardan faydalan ve gelişimini takip et.</div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide2_feat1">Kişiselleştirilmiş programlar</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide2_feat2">Hazır örnek programlar</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide2_feat3">Programlarını paylaş</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 3 - Beslenme Takibi -->
+                <div class="slide" id="slide3">
+                    <div class="slide-icon">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <div class="slide-title" data-i18n="slide3_title">Beslenme Takibi</div>
+                    <div class="slide-desc" data-i18n="slide3_desc">Günlük kalori ve makro değerlerini takip et, sağlıklı beslenme alışkanlıkları kazan.</div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide3_feat1">Kalori hesaplama</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide3_feat2">Protein, karbonhidrat, yağ takibi</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide3_feat3">Su tüketim takibi</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 4 - Gelişim Takibi -->
+                <div class="slide" id="slide4">
+                    <div class="slide-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="slide-title" data-i18n="slide4_title">Gelişim Takibi</div>
+                    <div class="slide-desc" data-i18n="slide4_desc">Fotoğraflarla gelişimini kaydet, kilo ve vücut ölçülerini takip et.</div>
+                    <div class="slide-features">
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide4_feat1">Gelişim fotoğrafları</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide4_feat2">Kilo, yağ, kas takibi</span>
+                        </div>
+                        <div class="slide-feature">
+                            <i class="fas fa-check-circle"></i>
+                            <span data-i18n="slide4_feat3">İstatistikler ve grafikler</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sabit Alt Bölüm (Noktalar + Butonlar) -->
+        <div class="bottom-fixed" id="bottomFixed">
+            <!-- Nokta Göstergeleri -->
+            <div class="dots-container" id="dotsContainer"></div>
+            
+            <!-- Normal Slayt Butonları (1-3. slaytlar) -->
+            <div class="buttons-container" id="normalButtons">
+                <button class="back-btn" id="backBtn" data-i18n="back_btn">Geri</button>
+                <button class="next-btn" id="nextBtn" data-i18n="next_btn">İleri</button>
+            </div>
+            
+            <!-- Son Slayt Butonları (4. slayt) -->
+            <div class="last-slide-buttons" id="lastSlideButtons" style="display: none;">
+                <button class="last-back-btn" id="lastBackBtn" data-i18n="back_btn">Geri</button>
+                <button class="get-started-btn" id="getStartedBtn" data-i18n="get_started_btn">Hemen Başla</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Dil verileri
+        const translations = {
+            tr: {
+                slide1_title: "AI Koç Asistanı",
+                slide1_desc: "Yapay zeka destekli koçumuzla antrenman ve beslenme sorularınıza anında yanıt alın.",
+                slide1_feat1: "7/24 kişisel fitness koçu",
+                slide1_feat2: "Antrenman önerileri",
+                slide1_feat3: "Beslenme tavsiyeleri",
+                slide2_title: "Antrenman Programları",
+                slide2_desc: "Kendi antrenman programlarını oluştur, örnek programlardan faydalan ve gelişimini takip et.",
+                slide2_feat1: "Kişiselleştirilmiş programlar",
+                slide2_feat2: "Hazır örnek programlar",
+                slide2_feat3: "Programlarını paylaş",
+                slide3_title: "Beslenme Takibi",
+                slide3_desc: "Günlük kalori ve makro değerlerini takip et, sağlıklı beslenme alışkanlıkları kazan.",
+                slide3_feat1: "Kalori hesaplama",
+                slide3_feat2: "Protein, karbonhidrat, yağ takibi",
+                slide3_feat3: "Su tüketim takibi",
+                slide4_title: "Gelişim Takibi",
+                slide4_desc: "Fotoğraflarla gelişimini kaydet, kilo ve vücut ölçülerini takip et.",
+                slide4_feat1: "Gelişim fotoğrafları",
+                slide4_feat2: "Kilo, yağ, kas takibi",
+                slide4_feat3: "İstatistikler ve grafikler",
+                back_btn: "Geri",
+                next_btn: "İleri",
+                get_started_btn: "Hemen Başla",
+                skip_btn: "Atla"
+            },
+            en: {
+                slide1_title: "AI Coach Assistant",
+                slide1_desc: "Get instant answers to your training and nutrition questions with our AI-powered coach.",
+                slide1_feat1: "24/7 personal fitness coach",
+                slide1_feat2: "Workout recommendations",
+                slide1_feat3: "Nutrition advice",
+                slide2_title: "Workout Programs",
+                slide2_desc: "Create your own workout programs, benefit from sample programs and track your progress.",
+                slide2_feat1: "Personalized programs",
+                slide2_feat2: "Ready-made sample programs",
+                slide2_feat3: "Share your programs",
+                slide3_title: "Nutrition Tracker",
+                slide3_desc: "Track your daily calories and macros, develop healthy eating habits.",
+                slide3_feat1: "Calorie calculation",
+                slide3_feat2: "Protein, carbs, fat tracking",
+                slide3_feat3: "Water intake tracking",
+                slide4_title: "Progress Tracking",
+                slide4_desc: "Record your progress with photos, track your weight and body measurements.",
+                slide4_feat1: "Progress photos",
+                slide4_feat2: "Weight, body fat, muscle tracking",
+                slide4_feat3: "Statistics and charts",
+                back_btn: "Back",
+                next_btn: "Next",
+                get_started_btn: "Get Started",
+                skip_btn: "Skip"
+            }
+        };
+        
+        let currentLanguage = 'tr';
+        let currentUser = null;
+        
+        // Firebase'e dil kaydet
+        async function saveLanguageToFirebase(lang) {
+            if (currentUser && currentUser.uid) {
+                try {
+                    const userRef = doc(db, 'users', currentUser.uid);
+                    await setDoc(userRef, { language: lang }, { merge: true });
+                    console.log('Dil Firebase\'e kaydedildi:', lang);
+                } catch (error) {
+                    console.error('Dil kaydedilemedi:', error);
+                }
+            }
+            localStorage.setItem('userLanguage', lang);
+        }
+        
+        // Firebase'den dil yükle
+        async function loadLanguageFromFirebase() {
+            if (currentUser && currentUser.uid) {
+                try {
+                    const userRef = doc(db, 'users', currentUser.uid);
+                    const userDoc = await getDoc(userRef);
+                    if (userDoc.exists()) {
+                        const lang = userDoc.data().language;
+                        if (lang && (lang === 'tr' || lang === 'en')) {
+                            currentLanguage = lang;
+                            localStorage.setItem('userLanguage', lang);
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Dil yüklenemedi:', error);
+                }
+            }
+            // Firebase'de yoksa localStorage'dan al
+            const savedLang = localStorage.getItem('userLanguage');
+            if (savedLang === 'tr' || savedLang === 'en') {
+                currentLanguage = savedLang;
+            } else {
+                currentLanguage = 'tr';
+            }
+        }
+        
+        // Dili değiştir
+        async function changeLanguage(lang) {
+            if (lang === currentLanguage) return;
+            currentLanguage = lang;
+            await saveLanguageToFirebase(lang);
+            applyLanguage();
+            updateLanguageUI();
+        }
+        
+        // Tüm metinleri güncelle
+        function applyLanguage() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.dataset.i18n;
+                if (translations[currentLanguage][key]) {
+                    el.textContent = translations[currentLanguage][key];
+                }
+            });
+            document.getElementById('currentLangText').textContent = currentLanguage.toUpperCase();
+        }
+        
+        // Dil seçici UI'ını güncelle
+        function updateLanguageUI() {
+            const options = document.querySelectorAll('.lang-option');
+            options.forEach(opt => {
+                opt.classList.remove('active');
+                if (opt.dataset.lang === currentLanguage) {
+                    opt.classList.add('active');
+                }
+            });
+        }
+        
+        // Slider fonksiyonları
+        const slidesContainer = document.getElementById('slidesContainer');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const normalButtons = document.getElementById('normalButtons');
+        const lastSlideButtons = document.getElementById('lastSlideButtons');
+        const skipTopBtn = document.getElementById('skipTopBtn');
+        const backBtn = document.getElementById('backBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const lastBackBtn = document.getElementById('lastBackBtn');
+        const getStartedBtn = document.getElementById('getStartedBtn');
+        
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        let currentSlide = 0;
+        
+        function createDots() {
+            dotsContainer.innerHTML = '';
+            for (let i = 0; i < totalSlides; i++) {
+                const dot = document.createElement('div');
+                dot.classList.add('dot');
+                if (i === 0) dot.classList.add('active');
+                dot.addEventListener('click', () => goToSlide(i));
+                dotsContainer.appendChild(dot);
+            }
+        }
+        
+        function updateSlides() {
+            slidesContainer.style.transform = `translateX(-${currentSlide * 100}%)`;
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, i) => {
+                if (i === currentSlide) dot.classList.add('active');
+                else dot.classList.remove('active');
+            });
+            if (currentSlide === totalSlides - 1) {
+                normalButtons.style.display = 'none';
+                lastSlideButtons.style.display = 'flex';
+            } else {
+                normalButtons.style.display = 'flex';
+                lastSlideButtons.style.display = 'none';
+            }
+        }
+        
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlides();
+            }
+        }
+        
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlides();
+            }
+        }
+        
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlides();
+        }
+        
+        async function finishOnboarding() {
+            localStorage.setItem('onboardingCompleted', 'true');
+            window.location.href = 'login.html';
+        }
+        
+        // Dil seçici dropdown
+        const languageSelector = document.getElementById('languageSelector');
+        const languageDropdown = document.getElementById('languageDropdown');
+        
+        languageSelector.addEventListener('click', (e) => {
+            e.stopPropagation();
+            languageDropdown.classList.toggle('show');
+        });
+        
+        document.addEventListener('click', (e) => {
+            if (!languageSelector.contains(e.target)) {
+                languageDropdown.classList.remove('show');
+            }
+        });
+        
+        document.querySelectorAll('.lang-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                const lang = option.dataset.lang;
+                changeLanguage(lang);
+                languageDropdown.classList.remove('show');
+            });
+        });
+        
+        // Event listeners
+        nextBtn.addEventListener('click', nextSlide);
+        backBtn.addEventListener('click', prevSlide);
+        if (lastBackBtn) lastBackBtn.addEventListener('click', prevSlide);
+        if (getStartedBtn) getStartedBtn.addEventListener('click', finishOnboarding);
+        if (skipTopBtn) skipTopBtn.addEventListener('click', finishOnboarding);
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                if (currentSlide === totalSlides - 1) finishOnboarding();
+                else nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                if (currentSlide > 0) prevSlide();
+            }
+        });
+        
+        // Kullanıcı durumunu dinle
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                currentUser = user;
+                await loadLanguageFromFirebase();
+            } else {
+                currentUser = null;
+                const savedLang = localStorage.getItem('userLanguage');
+                if (savedLang === 'tr' || savedLang === 'en') {
+                    currentLanguage = savedLang;
+                }
+            }
+            applyLanguage();
+            updateLanguageUI();
+        });
+        
+        createDots();
+        
+        // Onboarding daha önce tamamlanmış mı kontrol et
+        // if (localStorage.getItem('onboardingCompleted') === 'true') {
+        //     window.location.href = 'login.html';
+        // } else {
+        //     // Başlangıç dili
+        //     (async () => {
+        //         await loadLanguageFromFirebase();
+        //         applyLanguage();
+        //         updateLanguageUI();
+        //     })();
+        // }
+    </script>
+</body>
+</html>

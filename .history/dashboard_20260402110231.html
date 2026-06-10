@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Antrenman</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        
+        const savedLang = localStorage.getItem('userLanguage') || 'tr';
+        document.documentElement.setAttribute('data-lang', savedLang);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            padding-bottom: 70px;
+        }
+
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .hamburger-menu {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 30px;
+        }
+        .hamburger-menu span {
+            width: 18px;
+            height: 2px;
+            background: var(--text-primary);
+            border-radius: 2px;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            z-index: 1000;
+            transition: left 0.3s ease;
+        }
+        .sidebar.open {
+            left: 0;
+        }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .sidebar-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sidebar-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .sidebar-close {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sidebar-content {
+            padding: 16px;
+            padding-bottom: 20px;
+        }
+        .sidebar-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .sidebar-section-title i:last-child {
+            font-size: 12px;
+            transition: transform 0.2s;
+            margin-left: auto;
+        }
+        .sidebar-section-title i.rotate {
+            transform: rotate(180deg);
+        }
+        .sidebar-submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding-left: 28px;
+        }
+        .sidebar-submenu.open {
+            max-height: 200px;
+        }
+        .sidebar-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-radius: 16px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .sidebar-item:hover {
+            background: var(--primary-soft);
+        }
+        .sidebar-item i {
+            width: 24px;
+            color: var(--primary);
+            font-size: 16px;
+        }
+        
+        .page-header {
+            padding: 16px 20px;
+        }
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .page-header p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 8px;
+            padding: 0 16px;
+            margin-bottom: 16px;
+        }
+        .tab-btn {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .tab-content {
+            display: none;
+            padding: 0 16px 20px 16px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        
+        .shared-link {
+            padding: 8px 0;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .shared-link a {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+        }
+        
+        .workout-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .workout-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .workout-info {
+            padding: 14px;
+            cursor: pointer;
+        }
+        .workout-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .workout-creator {
+            font-size: 11px;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+        .workout-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        .workout-stats {
+            display: flex;
+            gap: 12px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .workout-actions {
+            display: flex;
+            border-top: 1px solid var(--border);
+        }
+        .action-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 10px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+        }
+        .action-btn:hover {
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .delete-btn:hover {
+            color: #f44336;
+        }
+        
+        .fab-add {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 52px;
+            height: 52px;
+            background: var(--primary);
+            border-radius: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            z-index: 150;
+            transition: all 0.2s;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            width: 90%;
+            max-width: 360px;
+            border-radius: 24px;
+            overflow: hidden;
+        }
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .modal-close {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .modal-body {
+            padding: 20px;
+        }
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+        }
+        .input-field {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            padding: 10px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            font-size: 14px;
+        }
+        .btn-secondary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 30px;
+            cursor: pointer;
+            flex: 1;
+            font-size: 14px;
+        }
+        
+        .detail-exercise-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: var(--bg-secondary);
+            border-radius: 14px;
+            margin-bottom: 8px;
+        }
+        .detail-exercise-num {
+            width: 26px;
+            height: 26px;
+            background: var(--primary);
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .divider-line {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .divider-line::before,
+        .divider-line::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border);
+        }
+        .divider-line span {
+            padding: 0 16px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        
+        .confirm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 300;
+            align-items: center;
+            justify-content: center;
+        }
+        .confirm-modal-content {
+            background: var(--bg-card);
+            width: 90%;
+            max-width: 300px;
+            border-radius: 24px;
+            overflow: hidden;
+            text-align: center;
+        }
+        .confirm-modal-header {
+            padding: 20px 20px 12px 20px;
+        }
+        .confirm-modal-header i {
+            font-size: 48px;
+            color: #ff9800;
+            margin-bottom: 12px;
+        }
+        .confirm-modal-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .confirm-modal-header p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .confirm-modal-footer {
+            display: flex;
+            border-top: 1px solid var(--border);
+        }
+        .confirm-modal-footer button {
+            flex: 1;
+            padding: 14px;
+            font-size: 14px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+        }
+        .confirm-cancel-btn {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border-right: 1px solid var(--border);
+        }
+        .confirm-delete-btn {
+            background: #f44336;
+            color: white;
+        }
+        
+        .share-icon-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+        .share-icon-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        .page-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .page-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 16px;
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            gap: 3px;
+            min-width: 56px;
+            transition: none;
+        }
+        .nav-item i {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+        .nav-item span {
+            font-size: 10px;
+            white-space: nowrap;
+        }
+        .nav-item.active {
+            color: var(--primary);
+        }
+        .btn-link {
+            background: var(--primary-soft);
+            color: var(--primary);
+            padding: 6px 12px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 12px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 13px;
+            animation: fadeOut 2s forwards;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        .empty-state i {
+            font-size: 40px;
+            opacity: 0.5;
+            margin-bottom: 12px;
+        }
+        .empty-state p {
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        .empty-state small {
+            font-size: 11px;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="top-bar">
+            <div class="logo">
+                <button class="hamburger-menu" id="hamburgerBtn">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <span><i class="fas fa-dumbbell"></i> AI FitCoach</span>
+            </div>
+        </div>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3 data-i18n="sidebar_menu_title"><i class="fas fa-chart-line"></i> Menü</h3>
+                <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="sidebar-content">
+                <div class="sidebar-section-title" id="statsSectionTitle">
+                    <i class="fas fa-chart-simple"></i> <span data-i18n="stats_title">İstatistikler</span>
+                    <i class="fas fa-chevron-down" id="statsArrow"></i>
+                </div>
+                <div class="sidebar-submenu" id="statsSubmenu">
+                    <div class="sidebar-item" onclick="window.location.href='stats-weight.html'">
+                        <i class="fas fa-weight-scale"></i>
+                        <span data-i18n="stats_weight">Kilo</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'">
+                        <i class="fas fa-percent"></i>
+                        <span data-i18n="stats_bodyfat">Yağ</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'">
+                        <i class="fas fa-dumbbell"></i>
+                        <span data-i18n="stats_muscle">Ağırlık</span>
+                    </div>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-contact.html'">
+                    <i class="fas fa-envelope"></i>
+                    <span data-i18n="contact_us">Bize Ulaşın</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-about.html'">
+                    <i class="fas fa-info-circle"></i>
+                    <span data-i18n="about_us">Hakkımızda</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-header">
+            <h1 data-i18n="workout_title">Antrenman</h1>
+            <p data-i18n="workout_subtitle">Bugünkü antrenmanını planla</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('my')"><span data-i18n="tab_my_programs">📋 Benim Programlarım</span></button>
+            <button class="tab-btn" onclick="switchTab('example')"><span data-i18n="tab_example_programs">⭐ Örnek Programlar</span></button>
+        </div>
+        
+        <div id="myTab" class="tab-content active">
+            <div class="shared-link">
+                <a href="#" onclick="openSharedProgramsModal(); return false;">
+                    <i class="fas fa-share-alt"></i> <span data-i18n="shared_programs_link">Paylaşılan Programlarım</span>
+                </a>
+            </div>
+            <div id="myWorkoutsList"></div>
+            <div class="fab-add" onclick="openCreateProgram()"><i class="fas fa-plus"></i></div>
+        </div>
+        
+        <div id="exampleTab" class="tab-content">
+            <div id="exampleWorkoutsList"></div>
+            <div class="pagination" id="examplePagination" style="display: none;">
+                <button class="page-btn" id="prevPageBtn"><i class="fas fa-chevron-left"></i></button>
+                <span class="page-info" id="pageInfo">Sayfa 1 / 1</span>
+                <button class="page-btn" id="nextPageBtn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+        
+        <div id="programModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 data-i18n="new_program_title">Yeni Program</h3>
+                    <button class="modal-close" onclick="closeProgramModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="programTitle" class="input-field" data-i18n-placeholder="program_title_placeholder" placeholder="Program Başlığı">
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeProgramModal()" data-i18n="cancel">İptal</button>
+                    <button class="btn-primary" onclick="openExerciseSelect()" data-i18n="next">Devam</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="detailModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="detailTitle"></h3>
+                    <div style="display: flex; gap: 10px;">
+                        <button id="shareProgramBtn" class="share-icon-btn" style="display: none;"><i class="fas fa-share-alt"></i></button>
+                        <button class="modal-close" onclick="closeDetailModal()"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <p id="detailCreator" style="font-size: 11px; color: var(--primary); margin-bottom: 8px;"></p>
+                    <p id="detailDesc" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;"></p>
+                    <div id="detailExercises"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="shareModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 data-i18n="share_program_title">📢 Programı Paylaş</h3>
+                    <button class="modal-close" onclick="closeShareModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom: 16px; font-size: 13px;" data-i18n="share_program_desc">Programını herkese açık örnek programlar listesine eklemek ister misin?</p>
+                    <input type="text" id="creatorName" class="input-field" data-i18n-placeholder="your_name_placeholder" placeholder="Adınız / Kullanıcı Adınız" maxlength="30">
+                    <p style="font-size: 11px; color: var(--text-secondary);" data-i18n="share_limit_info">Her kullanıcı sadece 1 program paylaşabilir.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeShareModal()" data-i18n="cancel">Vazgeç</button>
+                    <button class="btn-primary" onclick="confirmShare()" data-i18n="share">Paylaş</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="sharedProgramsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 data-i18n="my_shared_programs_title">📤 Paylaştığım Programlar</h3>
+                    <button class="modal-close" onclick="closeSharedProgramsModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="sharedProgramsList"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="removeFromExampleModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 data-i18n="remove_program_title">⚠️ Programı Kaldır</h3>
+                    <button class="modal-close" onclick="closeRemoveModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p id="removeProgramTitle" style="font-size: 13px;"></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeRemoveModal()" data-i18n="cancel">Vazgeç</button>
+                    <button class="btn-primary" onclick="confirmRemoveFromExample()" data-i18n="remove">Kaldır</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="deleteProgramConfirmModal" class="confirm-modal">
+            <div class="confirm-modal-content">
+                <div class="confirm-modal-header">
+                    <i class="fas fa-trash-alt"></i>
+                    <h3 data-i18n="delete_program_title">Programı Sil</h3>
+                    <p id="deleteProgramName" data-i18n="delete_confirm_message">Bu programı silmek istediğinize emin misiniz?</p>
+                </div>
+                <div class="confirm-modal-footer">
+                    <button class="confirm-cancel-btn" onclick="closeDeleteProgramConfirmModal()" data-i18n="cancel">İptal</button>
+                    <button class="confirm-delete-btn" onclick="confirmDeleteProgram()" data-i18n="delete">Sil</button>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span data-i18n="nav_home">ANA SAYFA</span></a>
+            <a href="food.html" class="nav-item"><i class="fas fa-utensils"></i><span data-i18n="nav_calorie">KALORİ</span></a>
+            <a href="dashboard.html" class="nav-item active"><i class="fas fa-calendar-alt"></i><span data-i18n="nav_workout">ANTRENMAN</span></a>
+            <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span data-i18n="nav_progress">GELİŞİM</span></a>
+            <a href="profile.html" class="nav-item"><i class="fas fa-user"></i><span data-i18n="nav_profile">PROFİL</span></a>
+        </nav>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const translations = {
+            tr: {
+                sidebar_menu_title: "Menü",
+                stats_title: "İstatistikler",
+                stats_weight: "Kilo",
+                stats_bodyfat: "Yağ",
+                stats_muscle: "Ağırlık",
+                contact_us: "Bize Ulaşın",
+                about_us: "Hakkımızda",
+                workout_title: "Antrenman",
+                workout_subtitle: "Bugünkü antrenmanını planla",
+                tab_my_programs: "📋 Benim Programlarım",
+                tab_example_programs: "⭐ Örnek Programlar",
+                shared_programs_link: "Paylaşılan Programlarım",
+                new_program_title: "Yeni Program",
+                program_title_placeholder: "Program Başlığı",
+                cancel: "İptal",
+                next: "Devam",
+                share_program_title: "📢 Programı Paylaş",
+                share_program_desc: "Programını herkese açık örnek programlar listesine eklemek ister misin?",
+                your_name_placeholder: "Adınız / Kullanıcı Adınız",
+                share_limit_info: "Her kullanıcı sadece 1 program paylaşabilir.",
+                share: "Paylaş",
+                my_shared_programs_title: "📤 Paylaştığım Programlar",
+                remove_program_title: "⚠️ Programı Kaldır",
+                remove: "Kaldır",
+                delete_program_title: "Programı Sil",
+                delete_confirm_message: "Bu programı silmek istediğinize emin misiniz?",
+                delete: "Sil",
+                nav_home: "ANA SAYFA",
+                nav_calorie: "KALORİ",
+                nav_workout: "ANTRENMAN",
+                nav_progress: "GELİŞİM",
+                nav_profile: "PROFİL",
+                detail: "Detay",
+                delete_btn: "Sil",
+                copy_to_my: "Programım Yap",
+                empty_my_programs: "Henüz programın yok",
+                empty_my_programs_small: "+ butonuna tıklayarak oluştur",
+                empty_example_programs: "Henüz örnek program eklenmemiş",
+                exercise_count: "egzersiz",
+                page: "Sayfa",
+                of: "/",
+                my_program: "Benim Programım",
+                system_program: "Sistem Programı",
+                user_share: "Kullanıcı Paylaşımı",
+                popular_workout: "Popüler antrenman programı",
+                toast_program_added: "programınız eklendi!",
+                toast_program_deleted: "Program başarıyla silindi",
+                toast_program_shared: "Programınız örnek programlara eklendi!",
+                toast_program_removed: "Program örnek listesinden kaldırıldı",
+                toast_login_required: "Giriş yapın",
+                toast_already_shared: "Zaten bir programınız paylaşımda! Sadece 1 program paylaşabilirsiniz.",
+                toast_share_login: "Paylaşmak için giriş yapın",
+                toast_program_not_found: "Program bulunamadı",
+                toast_enter_title: "Program başlığı girin",
+                desc_arnold: "Arnold Schwarzenegger'in efsanevi programı",
+                desc_ppl: "Bilimsel temelli program",
+                desc_fullbody: "Başlangıç seviyesi program"
+            },
+            en: {
+                sidebar_menu_title: "Menu",
+                stats_title: "Statistics",
+                stats_weight: "Weight",
+                stats_bodyfat: "Body Fat",
+                stats_muscle: "Strength",
+                contact_us: "Contact Us",
+                about_us: "About Us",
+                workout_title: "Workout",
+                workout_subtitle: "Plan your workout for today",
+                tab_my_programs: "📋 My Programs",
+                tab_example_programs: "⭐ Sample Programs",
+                shared_programs_link: "My Shared Programs",
+                new_program_title: "New Program",
+                program_title_placeholder: "Program Title",
+                cancel: "Cancel",
+                next: "Next",
+                share_program_title: "📢 Share Program",
+                share_program_desc: "Do you want to add your program to the public sample programs list?",
+                your_name_placeholder: "Your Name / Username",
+                share_limit_info: "Each user can share only 1 program.",
+                share: "Share",
+                my_shared_programs_title: "📤 My Shared Programs",
+                remove_program_title: "⚠️ Remove Program",
+                remove: "Remove",
+                delete_program_title: "Delete Program",
+                delete_confirm_message: "Are you sure you want to delete this program?",
+                delete: "Delete",
+                nav_home: "HOME",
+                nav_calorie: "CALORIE",
+                nav_workout: "WORKOUT",
+                nav_progress: "PROGRESS",
+                nav_profile: "PROFILE",
+                detail: "Detail",
+                delete_btn: "Delete",
+                copy_to_my: "Copy to My Programs",
+                empty_my_programs: "No programs yet",
+                empty_my_programs_small: "Click the + button to create one",
+                empty_example_programs: "No sample programs added yet",
+                exercise_count: "exercises",
+                page: "Page",
+                of: "/",
+                my_program: "My Program",
+                system_program: "System Program",
+                user_share: "User Share",
+                popular_workout: "Popular workout program",
+                toast_program_added: "program added!",
+                toast_program_deleted: "Program successfully deleted",
+                toast_program_shared: "Your program has been added to sample programs!",
+                toast_program_removed: "Program removed from sample list",
+                toast_login_required: "Please login",
+                toast_already_shared: "You already have a program shared! You can only share 1 program.",
+                toast_share_login: "Please login to share",
+                toast_program_not_found: "Program not found",
+                toast_enter_title: "Please enter a program title",
+                desc_arnold: "Arnold Schwarzenegger's legendary program",
+                desc_ppl: "Science-based program",
+                desc_fullbody: "Beginner level program"
+            }
+        };
+        
+        let myPrograms = [];
+        let examplePrograms = [];
+        let currentUserId = null;
+        let pendingDeleteIndex = null;
+        let currentShareProgram = null;
+        let currentRemoveProgramId = null;
+        let currentLanguage = 'tr';
+        
+        let currentPage = 1;
+        let itemsPerPage = 3;
+        let totalPages = 1;
+        
+       const defaultExamplePrograms = [
+    { 
+        id: 1, 
+        title: "Arnold Split", 
+        creator: "Sistem Programı", 
+        desc_tr: "Arnold Schwarzenegger'in efsanevi programı",
+        desc_en: "Arnold Schwarzenegger's legendary program",
+        exercises: [{ name: "Bench Press" }, { name: "Shoulder Press" }, { name: "Barbell Curl" }] 
+    },
+    { 
+        id: 2, 
+        title: "Push Pull Legs", 
+        creator: "Sistem Programı", 
+        desc_tr: "Bilimsel temelli program",
+        desc_en: "Science-based program",
+        exercises: [{ name: "Bench Press" }, { name: "Barbell Row" }, { name: "Squat" }] 
+    },
+    { 
+        id: 3, 
+        title: "Full Body", 
+        creator: "Sistem Programı", 
+        desc_tr: "Başlangıç seviyesi program",
+        desc_en: "Beginner level program",
+        exercises: [{ name: "Squat" }, { name: "Bench Press" }, { name: "Deadlift" }] 
+    }
+];
+        
+        async function loadLanguage() {
+            const savedLang = localStorage.getItem('userLanguage');
+            currentLanguage = (savedLang === 'en') ? 'en' : 'tr';
+            applyTranslations();
+        }
+        
+        function applyTranslations() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.dataset.i18n;
+                if (translations[currentLanguage][key]) {
+                    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                        el.placeholder = translations[currentLanguage][key];
+                    } else {
+                        el.textContent = translations[currentLanguage][key];
+                    }
+                }
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.dataset.i18nPlaceholder;
+                if (translations[currentLanguage][key]) {
+                    el.placeholder = translations[currentLanguage][key];
+                }
+            });
+            renderMyWorkouts();
+            renderExampleWorkouts();
+        }
+        
+        async function loadGlobalExamplePrograms() {
+            const globalRef = doc(db, 'global', 'examplePrograms');
+            const globalDoc = await getDoc(globalRef);
+            
+            if (globalDoc.exists()) {
+                examplePrograms = globalDoc.data().programs || [...defaultExamplePrograms];
+            } else {
+                examplePrograms = [...defaultExamplePrograms];
+                await setDoc(globalRef, { programs: examplePrograms });
+            }
+            renderExampleWorkouts();
+        }
+        
+        async function saveGlobalExamplePrograms() {
+            const globalRef = doc(db, 'global', 'examplePrograms');
+            await setDoc(globalRef, { programs: examplePrograms }, { merge: true });
+        }
+        
+        async function loadMyProgramsFromFirebase() {
+            if (!currentUserId) {
+                const saved = localStorage.getItem('myPrograms');
+                myPrograms = saved ? JSON.parse(saved) : [];
+                renderMyWorkouts();
+                return;
+            }
+            try {
+                const userRef = doc(db, 'users', currentUserId);
+                const userDoc = await getDoc(userRef);
+                myPrograms = userDoc.exists() ? (userDoc.data().myPrograms || []) : [];
+                renderMyWorkouts();
+            } catch (error) {
+                console.error('Programlar yüklenemedi:', error);
+                const saved = localStorage.getItem('myPrograms');
+                myPrograms = saved ? JSON.parse(saved) : [];
+                renderMyWorkouts();
+            }
+        }
+        
+        async function saveMyProgramsToFirebase() {
+            if (!currentUserId) {
+                localStorage.setItem('myPrograms', JSON.stringify(myPrograms));
+                return;
+            }
+            try {
+                const userRef = doc(db, 'users', currentUserId);
+                await setDoc(userRef, { myPrograms: myPrograms }, { merge: true });
+            } catch (error) { console.error('Kayıt hatası:', error); }
+        }
+        
+       function renderMyWorkouts() {
+    const container = document.getElementById('myWorkoutsList');
+    if (!container) return;
+    if (!myPrograms || myPrograms.length === 0) {
+        // Doğrudan çevrilmiş metinleri kullan
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-dumbbell"></i>
+                <p>${translations[currentLanguage].empty_my_programs}</p>
+                <small>${translations[currentLanguage].empty_my_programs_small}</small>
+            </div>
+        `;
+        return;
+    }
+    // ...
+            container.innerHTML = myPrograms.map((p, i) => `
+                <div class="workout-card">
+                    <div class="workout-info" onclick="viewProgram(${i})">
+                        <div class="workout-title">${escapeHtml(p.title)}</div>
+                        <div class="workout-creator">${translations[currentLanguage].my_program}</div>
+                        <div class="workout-stats"><span><i class="fas fa-list"></i> ${p.exercises ? p.exercises.length : 0} ${translations[currentLanguage].exercise_count}</span></div>
+                    </div>
+                    <div class="workout-actions">
+                        <button class="action-btn" onclick="viewProgram(${i})"><i class="fas fa-eye"></i> ${translations[currentLanguage].detail}</button>
+                        <button class="action-btn delete-btn" onclick="openDeleteProgramConfirmModal(${i})"><i class="fas fa-trash"></i> ${translations[currentLanguage].delete_btn}</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderExampleWorkouts() {
+            const container = document.getElementById('exampleWorkoutsList');
+            const paginationDiv = document.getElementById('examplePagination');
+            if (!container) return;
+            
+            if (!examplePrograms || examplePrograms.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-star"></i>
+                        <p data-i18n="empty_example_programs">Henüz örnek program eklenmemiş</p>
+                    </div>
+                `;
+                paginationDiv.style.display = 'none';
+                applyTranslations();
+                return;
+            }
+            
+            let systemPrograms = examplePrograms.filter(p => p.creator === 'Sistem Programı');
+            let userPrograms = examplePrograms.filter(p => p.creator !== 'Sistem Programı');
+            
+            let allPrograms = [...systemPrograms, ...userPrograms];
+            
+            totalPages = Math.ceil(allPrograms.length / itemsPerPage);
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const currentPrograms = allPrograms.slice(startIndex, endIndex);
+            
+            if (totalPages > 1) {
+                paginationDiv.style.display = 'flex';
+                document.getElementById('pageInfo').textContent = `${translations[currentLanguage].page} ${currentPage} ${translations[currentLanguage].of} ${totalPages}`;
+                document.getElementById('prevPageBtn').disabled = currentPage === 1;
+                document.getElementById('nextPageBtn').disabled = currentPage === totalPages;
+            } else {
+                paginationDiv.style.display = 'none';
+            }
+            
+            let html = '';
+            html += currentPrograms.map(p => {
+                const isUserProgram = p.creator !== 'Sistem Programı';
+                let creatorDisplay = isUserProgram ? p.creator : translations[currentLanguage].system_program;
+                let descDisplay = '';
+                if (p.descKey) {
+                    descDisplay = translations[currentLanguage][p.descKey] || '';
+                } else if (p.desc) {
+                    descDisplay = p.desc;
+                } else {
+                    descDisplay = translations[currentLanguage].popular_workout;
+                }
+                return `
+                    <div class="workout-card">
+                        <div class="workout-info" onclick="viewExampleProgram(${examplePrograms.indexOf(p)})">
+                            <div class="workout-title">${escapeHtml(p.title)}</div>
+                            <div class="workout-creator">👤 ${escapeHtml(creatorDisplay)}${isUserProgram ? ` (${translations[currentLanguage].user_share})` : ''}</div>
+                            <div class="workout-desc">${escapeHtml(descDisplay)}</div>
+                            <div class="workout-stats"><span><i class="fas fa-list"></i> ${p.exercises ? p.exercises.length : 0} ${translations[currentLanguage].exercise_count}</span></div>
+                        </div>
+                        <div class="workout-actions">
+                            <button class="action-btn" onclick="viewExampleProgram(${examplePrograms.indexOf(p)})"><i class="fas fa-eye"></i> ${translations[currentLanguage].detail}</button>
+                            <button class="action-btn" onclick="copyToMyPrograms(${examplePrograms.indexOf(p)})"><i class="fas fa-copy"></i> ${translations[currentLanguage].copy_to_my}</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = html;
+        }
+        
+        function changePage(delta) {
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderExampleWorkouts();
+            }
+        }
+        
+        function viewProgram(index) {
+            if (!myPrograms[index]) return;
+            const program = myPrograms[index];
+            document.getElementById('detailTitle').textContent = program.title;
+            document.getElementById('detailCreator').textContent = `👤 ${translations[currentLanguage].my_program}`;
+            document.getElementById('detailDesc').textContent = program.description || '';
+            
+            const shareBtn = document.getElementById('shareProgramBtn');
+            if (shareBtn) {
+                shareBtn.style.display = 'flex';
+                shareBtn.onclick = () => shareProgram(index);
+            }
+            
+            const exercises = program.exercises || [];
+            document.getElementById('detailExercises').innerHTML = exercises.map((ex, idx) => `
+                <div class="detail-exercise-item">
+                    <div class="detail-exercise-num">${idx+1}</div>
+                    <div><strong>${escapeHtml(ex.name)}</strong></div>
+                </div>
+            `).join('');
+            document.getElementById('detailModal').style.display = 'flex';
+        }
+        
+        function viewExampleProgram(index) {
+            if (!examplePrograms[index]) return;
+            const program = examplePrograms[index];
+            document.getElementById('detailTitle').textContent = program.title;
+            let creatorDisplay = (program.creator === 'Sistem Programı') ? translations[currentLanguage].system_program : program.creator;
+            document.getElementById('detailCreator').textContent = `👤 ${creatorDisplay}`;
+            let descDisplay = '';
+            if (program.descKey) {
+                descDisplay = translations[currentLanguage][program.descKey] || '';
+            } else if (program.desc) {
+                descDisplay = program.desc;
+            } else {
+                descDisplay = translations[currentLanguage].popular_workout;
+            }
+            document.getElementById('detailDesc').textContent = descDisplay;
+            document.getElementById('shareProgramBtn').style.display = 'none';
+            const exercises = program.exercises || [];
+            document.getElementById('detailExercises').innerHTML = exercises.map((ex, idx) => `
+                <div class="detail-exercise-item">
+                    <div class="detail-exercise-num">${idx+1}</div>
+                    <div><strong>${escapeHtml(ex.name)}</strong></div>
+                </div>
+            `).join('');
+            document.getElementById('detailModal').style.display = 'flex';
+        }
+        
+        function closeDetailModal() { document.getElementById('detailModal').style.display = 'none'; }
+        
+        async function shareProgram(index) {
+            const program = myPrograms[index];
+            if (!program) {
+                showToast(translations[currentLanguage].toast_program_not_found, 'error');
+                return;
+            }
+            
+            const user = auth.currentUser;
+            if (!user) {
+                showToast(translations[currentLanguage].toast_share_login, 'error');
+                return;
+            }
+            
+            const alreadyShared = examplePrograms.some(p => p.userId === user.uid);
+            if (alreadyShared) {
+                showToast(translations[currentLanguage].toast_already_shared, 'warning');
+                return;
+            }
+            
+            currentShareProgram = program;
+            document.getElementById('creatorName').value = user.displayName || user.email.split('@')[0];
+            document.getElementById('shareModal').style.display = 'flex';
+            closeDetailModal();
+        }
+        
+        function closeShareModal() { document.getElementById('shareModal').style.display = 'none'; }
+        
+        async function confirmShare() {
+            const creatorName = document.getElementById('creatorName').value.trim();
+            if (!creatorName) {
+                showToast(translations[currentLanguage].your_name_placeholder, 'error');
+                return;
+            }
+            if (!currentShareProgram) return;
+            
+            const user = auth.currentUser;
+            if (!user) {
+                showToast(translations[currentLanguage].toast_login_required, 'error');
+                return;
+            }
+            
+            const newExample = {
+                id: Date.now(),
+                title: currentShareProgram.title,
+                creator: creatorName,
+                desc: currentShareProgram.description || '',
+                exercises: currentShareProgram.exercises || [],
+                userId: user.uid,
+                userEmail: user.email,
+                sharedAt: new Date().toISOString()
+            };
+            
+            examplePrograms.push(newExample);
+            await saveGlobalExamplePrograms();
+            renderExampleWorkouts();
+            closeShareModal();
+            showToast(translations[currentLanguage].toast_program_shared, 'success');
+            switchTab('example');
+        }
+        
+        async function copyToMyPrograms(index) {
+            if (!examplePrograms[index]) return;
+            const program = examplePrograms[index];
+            const newProgram = {
+                id: Date.now(),
+                title: program.title,
+                description: '',
+                exercises: program.exercises || [],
+                copiedFrom: program.id
+            };
+            myPrograms.push(newProgram);
+            await saveMyProgramsToFirebase();
+            renderMyWorkouts();
+            showToast(`"${program.title}" ${translations[currentLanguage].toast_program_added}`, 'success');
+        }
+        
+        function openSharedProgramsModal() {
+            const user = auth.currentUser;
+            if (!user) {
+                showToast(translations[currentLanguage].toast_login_required, 'error');
+                return;
+            }
+            const mySharedPrograms = examplePrograms.filter(p => p.userId === user.uid);
+            const container = document.getElementById('sharedProgramsList');
+            if (mySharedPrograms.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-share-alt"></i>
+                        <p data-i18n="empty_my_programs">Paylaştığın program yok</p>
+                        <small data-i18n="empty_my_programs_small">Kendi programlarını örnek programlara ekleyebilirsin</small>
+                    </div>
+                `;
+                applyTranslations();
+            } else {
+                container.innerHTML = mySharedPrograms.map(p => `
+                    <div class="workout-card">
+                        <div class="workout-info" onclick="viewSharedProgram('${p.id}')">
+                            <div class="workout-title">${escapeHtml(p.title)}</div>
+                            <div class="workout-creator">👤 ${escapeHtml(p.creator)}</div>
+                            <div class="workout-desc">${escapeHtml(p.desc || '')}</div>
+                            <div class="workout-stats"><span><i class="fas fa-list"></i> ${p.exercises ? p.exercises.length : 0} ${translations[currentLanguage].exercise_count}</span></div>
+                        </div>
+                        <div class="workout-actions">
+                            <button class="action-btn" onclick="viewSharedProgram('${p.id}')"><i class="fas fa-eye"></i> ${translations[currentLanguage].detail}</button>
+                            <button class="action-btn delete-btn" onclick="openRemoveFromExample('${p.id}')"><i class="fas fa-trash"></i> ${translations[currentLanguage].remove}</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('sharedProgramsModal').style.display = 'flex';
+        }
+        
+        function closeSharedProgramsModal() { document.getElementById('sharedProgramsModal').style.display = 'none'; }
+        
+        function viewSharedProgram(programId) {
+            const program = examplePrograms.find(p => p.id == programId);
+            if (program) {
+                document.getElementById('detailTitle').textContent = program.title;
+                document.getElementById('detailCreator').textContent = `👤 ${program.creator}`;
+                document.getElementById('detailDesc').textContent = program.desc || '';
+                document.getElementById('shareProgramBtn').style.display = 'none';
+                const exercises = program.exercises || [];
+                document.getElementById('detailExercises').innerHTML = exercises.map((ex, idx) => `
+                    <div class="detail-exercise-item">
+                        <div class="detail-exercise-num">${idx+1}</div>
+                        <div><strong>${escapeHtml(ex.name)}</strong></div>
+                    </div>
+                `).join('');
+                document.getElementById('detailModal').style.display = 'flex';
+                closeSharedProgramsModal();
+            }
+        }
+        
+        function openRemoveFromExample(programId) {
+            const program = examplePrograms.find(p => p.id == programId);
+            if (program) {
+                currentRemoveProgramId = programId;
+                document.getElementById('removeProgramTitle').innerHTML = `"${program.title}" ${translations[currentLanguage].remove_program_title}?`;
+                document.getElementById('removeFromExampleModal').style.display = 'flex';
+            }
+        }
+        
+        function closeRemoveModal() { document.getElementById('removeFromExampleModal').style.display = 'none'; currentRemoveProgramId = null; }
+        
+        async function confirmRemoveFromExample() {
+            if (currentRemoveProgramId) {
+                const index = examplePrograms.findIndex(p => p.id == currentRemoveProgramId);
+                if (index !== -1) {
+                    examplePrograms.splice(index, 1);
+                    await saveGlobalExamplePrograms();
+                    renderExampleWorkouts();
+                    showToast(translations[currentLanguage].toast_program_removed, 'success');
+                }
+                closeRemoveModal();
+                closeSharedProgramsModal();
+            }
+        }
+        
+        function openDeleteProgramConfirmModal(index) {
+            pendingDeleteIndex = index;
+            const program = myPrograms[index];
+            if (program) {
+                const confirmMessage = document.getElementById('deleteProgramName');
+                if (confirmMessage) {
+                    confirmMessage.innerHTML = `"${escapeHtml(program.title)}" ${translations[currentLanguage].delete_confirm_message}`;
+                }
+            }
+            document.getElementById('deleteProgramConfirmModal').style.display = 'flex';
+        }
+        
+        function closeDeleteProgramConfirmModal() {
+    const modal = document.getElementById('deleteProgramConfirmModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+    pendingDeleteIndex = null;
+}
+        
+        async function confirmDeleteProgram() {
+            if (pendingDeleteIndex !== null && pendingDeleteIndex < myPrograms.length) {
+                const deletedTitle = myPrograms[pendingDeleteIndex].title;
+                myPrograms.splice(pendingDeleteIndex, 1);
+                await saveMyProgramsToFirebase();
+                renderMyWorkouts();
+                closeDeleteProgramConfirmModal();
+                showToast(`"${deletedTitle}" ${translations[currentLanguage].toast_program_deleted}`, 'success');
+            }
+        }
+        
+        function openCreateProgram() { document.getElementById('programModal').style.display = 'flex'; }
+        function closeProgramModal() { document.getElementById('programModal').style.display = 'none'; }
+        function openExerciseSelect() {
+            const title = document.getElementById('programTitle').value.trim();
+            if (!title) {
+                showToast(translations[currentLanguage].toast_enter_title, 'error');
+                return;
+            }
+            window.location.href = `program-edit.html?title=${encodeURIComponent(title)}`;
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            if (tab === 'my') {
+                document.querySelector('.tab-btn:first-child').classList.add('active');
+                document.getElementById('myTab').classList.add('active');
+            } else {
+                document.querySelector('.tab-btn:last-child').classList.add('active');
+                document.getElementById('exampleTab').classList.add('active');
+                currentPage = 1;
+                renderExampleWorkouts();
+            }
+        }
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            const loginBtn = document.getElementById('loginBtn');
+            
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                const displayName = localStorage.getItem('userDisplayName') || userData.name || userData.email.split('@')[0];
+                
+                if (loginBtn) loginBtn.style.display = 'none';
+                nameSpan.textContent = `👤 ${displayName}`;
+                nameSpan.style.display = 'inline';
+            } else {
+                if (loginBtn) loginBtn.style.display = 'inline-flex';
+                if (nameSpan) nameSpan.style.display = 'none';
+            }
+        }
+        
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarClose = document.getElementById('sidebarClose');
+        function openSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); }
+        function closeSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); }
+        if (hamburgerBtn) { hamburgerBtn.addEventListener('click', openSidebar); sidebarClose.addEventListener('click', closeSidebar); sidebarOverlay.addEventListener('click', closeSidebar); }
+        
+        const statsSectionTitle = document.getElementById('statsSectionTitle');
+        const statsSubmenu = document.getElementById('statsSubmenu');
+        const statsArrow = document.getElementById('statsArrow');
+        if (statsSectionTitle) { statsSectionTitle.addEventListener('click', (e) => { e.stopPropagation(); statsSubmenu.classList.toggle('open'); statsArrow.classList.toggle('rotate'); }); }
+        
+        document.getElementById('prevPageBtn')?.addEventListener('click', () => changePage(-1));
+        document.getElementById('nextPageBtn')?.addEventListener('click', () => changePage(1));
+        
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                localStorage.setItem('currentUser', JSON.stringify({ uid: user.uid, email: user.email, name: user.displayName }));
+                updateUserName();
+                Promise.all([loadMyProgramsFromFirebase(), loadGlobalExamplePrograms()]);
+            } else {
+                currentUserId = null;
+                Promise.all([loadMyProgramsFromFirebase(), loadGlobalExamplePrograms()]);
+                updateUserName();
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadLanguage();
+            const storedUser = localStorage.getItem('currentUser');
+            if (storedUser) {
+                const userData = JSON.parse(storedUser);
+                currentUserId = userData.uid;
+                Promise.all([loadMyProgramsFromFirebase(), loadGlobalExamplePrograms()]);
+            } else {
+                Promise.all([loadMyProgramsFromFirebase(), loadGlobalExamplePrograms()]);
+            }
+            updateUserName();
+        });
+        
+        window.viewProgram = viewProgram;
+        window.viewExampleProgram = viewExampleProgram;
+        window.closeDetailModal = closeDetailModal;
+        window.shareProgram = shareProgram;
+        window.closeShareModal = closeShareModal;
+        window.confirmShare = confirmShare;
+        window.copyToMyPrograms = copyToMyPrograms;
+        window.openSharedProgramsModal = openSharedProgramsModal;
+        window.closeSharedProgramsModal = closeSharedProgramsModal;
+        window.viewSharedProgram = viewSharedProgram;
+        window.openRemoveFromExample = openRemoveFromExample;
+        window.closeRemoveModal = closeRemoveModal;
+        window.confirmRemoveFromExample = confirmRemoveFromExample;
+        window.openDeleteProgramConfirmModal = openDeleteProgramConfirmModal;
+        window.closeDeleteProgramConfirmModal = closeDeleteProgramConfirmModal;
+        window.confirmDeleteProgram = confirmDeleteProgram;
+        window.openCreateProgram = openCreateProgram;
+        window.closeProgramModal = closeProgramModal;
+        window.openExerciseSelect = openExerciseSelect;
+        window.switchTab = switchTab;
+    </script>
+</body>
+</html>

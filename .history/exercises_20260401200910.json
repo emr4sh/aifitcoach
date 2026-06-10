@@ -1,0 +1,266 @@
+{
+  "chest": {
+    "name": "Göğüs",
+    "exercises": [
+      {
+        "id": 1,
+        "name": "Bench Press",
+        "description": "Sırt üstü yatay bankta yat. Barı göğüs hizasına indir, güçlü bir şekilde yukarı it.",
+        "videoUrl": "https://www.youtube.com/embed/rT7DgCr-3pg",
+        "tips": "Dirsekler 45 derece, sırtını banka yapıştır."
+      },
+      {
+        "id": 2,
+        "name": "Incline Dumbbell Press",
+        "description": "Eğimli bankta yat. Dambılları göğüs üst kısmına doğru it.",
+        "videoUrl": "https://www.youtube.com/embed/LfyBSVExI0U",
+        "tips": "Ağırlığı kontrol ederek indir, patlayıcı şekilde it."
+      },
+      {
+        "id": 3,
+        "name": "Dumbbell Fly",
+        "description": "Düz bankta yat. Dambılları göğüs açarak yanlara doğru indir, göğüs kasını sık.",
+        "videoUrl": "https://www.youtube.com/embed/eozdVDAxK_Q",
+        "tips": "Dirsekler hafif kırık, aşırı germe."
+      },
+      {
+        "id": 4,
+        "name": "Cable Crossover",
+        "description": "Kablo istasyonunda ayakta, kolları göğüs hizasında birleştir.",
+        "videoUrl": "https://www.youtube.com/embed/6ZzLh5J9n3c",
+        "tips": "Göğsünü sık, kontrollü aç."
+      },
+      {
+        "id": 5,
+        "name": "Dips (Paralel Bar)",
+        "description": "Paralel barlarda vücudu aşağı indir, göğüs kaslarını sık.",
+        "videoUrl": "https://www.youtube.com/embed/0326dy_-CzM",
+        "tips": "Omuzlarını aşağıda tut, göğsünü öne çıkar."
+      }
+    ]
+  },
+  "shoulders": {
+    "name": "Omuz",
+    "exercises": [
+      {
+        "id": 6,
+        "name": "Shoulder Press (Military Press)",
+        "description": "Ayakta veya oturarak barı baş üstüne kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/2yjwXTZQDDI",
+        "tips": "Sırtını dik tut, barı kulak hizasına indir."
+      },
+      {
+        "id": 7,
+        "name": "Lateral Raise",
+        "description": "Dambılları yanlara doğru omuz hizasına kadar kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/3VcKaXpzqRo",
+        "tips": "Dirsek hafif kırık, ağırlığı kontrol et."
+      },
+      {
+        "id": 8,
+        "name": "Front Raise",
+        "description": "Dambılları öne doğru omuz hizasına kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/-t7fuZ0KhDA",
+        "tips": "Vücudunu sallama, kontrollü yap."
+      },
+      {
+        "id": 9,
+        "name": "Rear Delt Fly",
+        "description": "Eğilerek dambılları arkaya doğru aç.",
+        "videoUrl": "https://www.youtube.com/embed/tTtB0zU8WqA",
+        "tips": "Omuzlarını geriye çek, sırtını düz tut."
+      }
+    ]
+  },
+  "biceps": {
+    "name": "Biceps",
+    "exercises": [
+      {
+        "id": 10,
+        "name": "Barbell Bicep Curl",
+        "description": "Ayakta barı omuz genişliğinde tut, yukarı kıvır.",
+        "videoUrl": "https://www.youtube.com/embed/ykJmrZ5v0Oo",
+        "tips": "Vücudunu sallama, sadece ön kol hareket etsin."
+      },
+      {
+        "id": 11,
+        "name": "Dumbbell Bicep Curl",
+        "description": "Dambılları yanlardan yukarı kıvır.",
+        "videoUrl": "https://www.youtube.com/embed/av7-8igSXTs",
+        "tips": "Dirsekler sabit, bilekleri bükme."
+      },
+      {
+        "id": 12,
+        "name": "Hammer Curl",
+        "description": "Dambılları avuç içleri birbirine bakacak şekilde kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/zC3nLlEvin4",
+        "tips": "Başparmak yukarıda, dirsekleri sabit tut."
+      },
+      {
+        "id": 13,
+        "name": "Concentration Curl",
+        "description": "Oturarak dirseği bacak içine dayayıp dambılı kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/0AUGGJkVd4I",
+        "tips": "Tepede sık, kontrollü indir."
+      }
+    ]
+  },
+  "triceps": {
+    "name": "Triceps",
+    "exercises": [
+      {
+        "id": 14,
+        "name": "Tricep Pushdown",
+        "description": "Kablo istasyonunda ipi aşağı doğru it.",
+        "videoUrl": "https://www.youtube.com/embed/2-LAMcpzODU",
+        "tips": "Dirsekler sabit, sadece ön kol aşağı it."
+      },
+      {
+        "id": 15,
+        "name": "Skull Crusher",
+        "description": "Sırt üstü yat, dambılı baş üstünden alnına doğru indir.",
+        "videoUrl": "https://www.youtube.com/embed/d_KZxkY_0cM",
+        "tips": "Dirsekler sabit, ağırlığı kontrol et."
+      },
+      {
+        "id": 16,
+        "name": "Overhead Tricep Extension",
+        "description": "Oturarak dambılı baş üstünde iki elle kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/Yp0c8pVWPwY",
+        "tips": "Dirsekleri kulağa yakın tut."
+      },
+      {
+        "id": 17,
+        "name": "Dips (Triceps)",
+        "description": "Paralel barlarda vücudu aşağı indir, tricepsleri sık.",
+        "videoUrl": "https://www.youtube.com/embed/0326dy_-CzM",
+        "tips": "Dik dur, omuzlarını aşağıda tut."
+      }
+    ]
+  },
+  "forearm": {
+    "name": "Ön Kol",
+    "exercises": [
+      {
+        "id": 18,
+        "name": "Wrist Curl (Bilek Bükme)",
+        "description": "Ön kol destekli, bileği yukarı kıvır.",
+        "videoUrl": "https://www.youtube.com/embed/7Eyg9B0E2aM",
+        "tips": "Sadece bilek hareket etsin, ağırlık kontrolü önemli."
+      },
+      {
+        "id": 19,
+        "name": "Reverse Wrist Curl",
+        "description": "Ön kol destekli, bileği yukarı doğru kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/5VHj7K0WQ2M",
+        "tips": "Parmaklarını aç, kontrollü yap."
+      },
+      {
+        "id": 20,
+        "name": "Farmer's Walk",
+        "description": "Ağır dambılları tutarak yürü.",
+        "videoUrl": "https://www.youtube.com/embed/3fT1rDqYp4I",
+        "tips": "Sırtını dik tut, omuzlarını geride."
+      }
+    ]
+  },
+  "back": {
+    "name": "Sırt",
+    "exercises": [
+      {
+        "id": 21,
+        "name": "Lat Pulldown",
+        "description": "Kablo makinesinde barı göğüs hizasına çek.",
+        "videoUrl": "https://www.youtube.com/embed/CAwf7n6Luuc",
+        "tips": "Omuzlarını aşağı sabitle, sırtınla çek."
+      },
+      {
+        "id": 22,
+        "name": "Bent Over Row",
+        "description": "Belden öne eğil, barı karnına doğru çek.",
+        "videoUrl": "https://www.youtube.com/embed/vT2GjY_Umpw",
+        "tips": "Sırt düz, barı karnına çek."
+      },
+      {
+        "id": 23,
+        "name": "Deadlift",
+        "description": "Yerden barı kaldır, kalça ve sırtla it.",
+        "videoUrl": "https://www.youtube.com/embed/op9kVnSso6Q",
+        "tips": "Sırtını düz tut, bacaklarınla it."
+      },
+      {
+        "id": 24,
+        "name": "Pull Up (Barfiks)",
+        "description": "Bara asıl, vücudu yukarı çek.",
+        "videoUrl": "https://www.youtube.com/embed/eGo4IYlbE5g",
+        "tips": "Omuzlarını aşağı çek, göğsünü bara yaklaştır."
+      }
+    ]
+  },
+  "abs": {
+    "name": "Karın",
+    "exercises": [
+      {
+        "id": 25,
+        "name": "Crunch (Mekik)",
+        "description": "Sırt üstü yat, dizler bükük. Omuzlarını yerden kaldır.",
+        "videoUrl": "https://www.youtube.com/embed/Xyd_fa5zoEU",
+        "tips": "Boynunu çekme, karnını düşün."
+      },
+      {
+        "id": 26,
+        "name": "Leg Raise",
+        "description": "Sırt üstü yat, bacaklarını düz kaldır ve yavaş indir.",
+        "videoUrl": "https://www.youtube.com/embed/JB2oyawG9KI",
+        "tips": "Belini yere yapıştır, yavaş yap."
+      },
+      {
+        "id": 27,
+        "name": "Plank",
+        "description": "Dirsekler ve ayak parmakların üzerinde dur, vücut düz bir çizgi olsun.",
+        "videoUrl": "https://www.youtube.com/embed/pSHjTRCQxIw",
+        "tips": "Kalçanı yukarı kaldırma, düz tut."
+      },
+      {
+        "id": 28,
+        "name": "Russian Twist",
+        "description": "Oturarak vücudu sağa sola çevir.",
+        "videoUrl": "https://www.youtube.com/embed/wkD8rjkrip8",
+        "tips": "Ayaklarını yerden kaldır, kontrollü dön."
+      }
+    ]
+  },
+  "legs": {
+    "name": "Bacak",
+    "exercises": [
+      {
+        "id": 29,
+        "name": "Squat (Çömelme)",
+        "description": "Ayakta omuz genişliğinde açıl, kalçanı arkaya vererek çömel.",
+        "videoUrl": "https://www.youtube.com/embed/aclHkVu9fWc",
+        "tips": "Dizler ayak parmaklarını geçmesin, sırt düz."
+      },
+      {
+        "id": 30,
+        "name": "Lunge (Hamle)",
+        "description": "Bir adım öne at, arka diz yere yakın, ön diz 90 derece.",
+        "videoUrl": "https://www.youtube.com/embed/QOVaHwm-Q6U",
+        "tips": "Dizlerin ayak hizasında, dengeli ol."
+      },
+      {
+        "id": 31,
+        "name": "Leg Press",
+        "description": "Leg press makinesinde platformu iterek bacakları çalıştır.",
+        "videoUrl": "https://www.youtube.com/embed/IZxyjW7MPJQ",
+        "tips": "Belini dayamaya yapıştır, tam kapatma."
+      },
+      {
+        "id": 32,
+        "name": "Romanian Deadlift",
+        "description": "Hafif diz kırık, barı yere değdirmeden indir.",
+        "videoUrl": "https://www.youtube.com/embed/JCxUY8VjfS4",
+        "tips": "Sırt düz, kalçanı geriye it."
+      }
+    ]
+  }
+}

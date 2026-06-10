@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AI FitCoach - Profil</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        .profile-header { background: var(--bg-card); border-radius: 28px; margin: 20px; padding: 24px; text-align: center; border: 1px solid var(--border); }
+        .avatar-container { position: relative; width: 100px; height: 100px; margin: 0 auto 16px; }
+        .avatar-image { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); }
+        .avatar-placeholder { width: 100%; height: 100%; background: var(--primary-soft); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--primary); }
+        .avatar-placeholder i { font-size: 48px; color: var(--primary); }
+        .edit-avatar-btn { position: absolute; bottom: 0; right: 0; background: var(--primary); border: none; width: 32px; height: 32px; border-radius: 50%; color: white; cursor: pointer; }
+        .profile-name { font-size: 20px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .edit-name-btn { background: var(--primary-soft); border: none; padding: 4px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; color: var(--primary); }
+        .profile-email { font-size: 13px; color: var(--text-secondary); }
+        .stats-row { display: flex; gap: 16px; margin: 20px; }
+        .stat-box { flex: 1; background: var(--bg-card); border-radius: 24px; padding: 16px; text-align: center; border: 1px solid var(--border); }
+        .stat-box .value { font-size: 28px; font-weight: 800; color: var(--primary); }
+        
+        .accordion-card { background: var(--bg-card); border-radius: 24px; margin: 20px; border: 1px solid var(--border); overflow: hidden; }
+        .accordion-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; cursor: pointer; }
+        .accordion-icon { transition: transform 0.3s ease; }
+        .accordion-icon.open { transform: rotate(180deg); }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; padding: 0 20px; }
+        .accordion-content.open { max-height: 500px; padding: 0 20px 20px 20px; }
+        .info-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .info-row:last-child { border-bottom: none; }
+        
+        .theme-card { background: var(--bg-card); border-radius: 24px; margin: 20px; border: 1px solid var(--border); overflow: hidden; }
+        .theme-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+        .toggle-container { display: flex; align-items: center; gap: 12px; }
+        .toggle-switch { position: relative; display: inline-block; width: 52px; height: 28px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--border); transition: 0.3s; border-radius: 34px; }
+        .toggle-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background: white; transition: 0.3s; border-radius: 50%; }
+        input:checked + .toggle-slider { background: var(--primary); }
+        input:checked + .toggle-slider:before { transform: translateX(24px); }
+        
+        .menu-btn { width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); padding: 14px; border-radius: 30px; margin-top: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .logout-btn { background: transparent; border: 1px solid var(--primary); color: var(--primary); padding: 14px; border-radius: 30px; width: 100%; cursor: pointer; margin-top: 20px; margin-bottom: 20px; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; }
+        .modal-content { background: var(--bg-card); width: 90%; max-width: 350px; border-radius: 28px; overflow: hidden; }
+        .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-close { background: var(--bg-secondary); border: 1px solid var(--border); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; gap: 12px; }
+        
+        .input-field { width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; }
+        .btn-primary { background: var(--primary); border: none; padding: 12px; border-radius: 30px; color: white; font-weight: 600; cursor: pointer; width: 100%; }
+        .btn-secondary { background: var(--bg-secondary); border: 1px solid var(--border); padding: 12px; border-radius: 30px; cursor: pointer; flex: 1; }
+        
+        .goal-selector { display: flex; gap: 8px; margin: 16px 0; }
+        .goal-btn { flex: 1; background: var(--bg-secondary); border: 1px solid var(--border); padding: 8px; border-radius: 30px; cursor: pointer; text-align: center; }
+        .goal-btn.active { background: var(--primary); color: white; }
+        
+        .lang-button { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer; }
+        .lang-option { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; cursor: pointer; }
+        .lang-option:hover { background: var(--primary-soft); }
+        .lang-option img { width: 28px; height: 28px; border-radius: 50%; }
+        
+        .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 30px; color: white; z-index: 1000; font-size: 14px; animation: fadeOut 2s forwards; }
+        @keyframes fadeOut { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+        
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 500px; margin: 0 auto; background: var(--bg-header); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0 18px; z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); text-decoration: none; font-size: 10px; gap: 4px; }
+        .nav-item i { font-size: 20px; }
+        .nav-item.active { color: var(--primary); }
+        .top-bar { position: sticky; top: 0; z-index: 100; background: var(--bg-header); border-bottom: 1px solid var(--border); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.3rem; font-weight: 700; color: var(--primary); }
+        .sidebar-footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+}
+
+.sidebar-footer .sidebar-item {
+    margin-bottom: 0;
+    justify-content: center;
+}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+       <div class="top-bar">
+    <div class="logo">
+        <button class="hamburger-menu" id="hamburgerBtn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <i class="fas fa-dumbbell"></i> AI FitCoach
+    </div>
+    <div><a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a><span id="userNameDisplay"></span></div>
+</div>
+
+<!-- Sidebar Menü -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h3><i class="fas fa-chart-line"></i> Menü</h3>
+        <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="sidebar-content">
+        <div class="sidebar-section">
+            <div class="sidebar-section-title" id="statsSectionTitle">
+                <i class="fas fa-chart-simple"></i> İstatistikler
+                <i class="fas fa-chevron-down" id="statsArrow"></i>
+            </div>
+            <div class="sidebar-submenu" id="statsSubmenu">
+                <div class="sidebar-item" onclick="window.location.href='stats-weight.html'">
+                    <i class="fas fa-weight-scale"></i>
+                    <span>Kilo</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'">
+                    <i class="fas fa-percent"></i>
+                    <span>Yağ</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'">
+                    <i class="fas fa-dumbbell"></i>
+                    <span>Ağırlık</span>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+    <div class="sidebar-item" onclick="window.location.href='index.html'">
+        <i class="fas fa-home"></i>
+        <span>Ana Sayfaya Dön</span>
+    </div>
+</div>
+            <div class="sidebar-item" onclick="window.location.href='stats-contact.html'">
+    <i class="fas fa-envelope"></i>
+    <span>Bize Ulaşın</span>
+</div>
+<div class="sidebar-item" onclick="window.location.href='stats-about.html'">
+        <i class="fas fa-info-circle"></i>
+        <span>Hakkımızda</span>
+    </div>
+        </div>
+    </div>
+    <div class="sidebar-footer">
+        <div class="sidebar-item" onclick="logoutUser()">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Çıkış Yap</span>
+        </div>
+    </div>
+</div>
+        
+        <div class="profile-header">
+            <div class="avatar-container">
+                <img id="avatarImage" class="avatar-image" style="display:none;">
+                <div id="avatarPlaceholder" class="avatar-placeholder"><i class="fas fa-user"></i></div>
+                <button class="edit-avatar-btn" onclick="document.getElementById('avatarInput').click()"><i class="fas fa-camera"></i></button>
+                <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="uploadAvatar(this)">
+            </div>
+            <div class="profile-name"><span id="profileName"></span><button class="edit-name-btn" onclick="openNameModal()"><i class="fas fa-pen"></i></button></div>
+            <div class="profile-email" id="profileEmail"></div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-box"><div class="value" id="bmiValue">0</div><div>BMI</div><div style="font-size:11px;" id="bmiStatus">Bilgi giriniz</div></div>
+            <div class="stat-box"><div class="value" id="tdeeValue">0</div><div>TDEE</div><div>KCAL / GÜN</div></div>
+        </div>
+
+        <div class="accordion-card">
+            <div class="accordion-header" onclick="toggleAccordion()">
+                <h4><i class="fas fa-heartbeat" style="color:var(--primary);"></i> Vücut Bilgileri</h4>
+                <i class="fas fa-chevron-down accordion-icon" id="accordionIcon"></i>
+            </div>
+            <div class="accordion-content" id="accordionContent">
+                <div id="bodyInfo"></div>
+                <button class="menu-btn" onclick="openEditModal()"><i class="fas fa-pen"></i> Düzenle</button>
+            </div>
+        </div>
+
+        <div class="theme-card">
+            <div class="theme-header">
+                <h4><i class="fas fa-moon"></i> Tema</h4>
+                <div class="toggle-container">
+                    <span class="toggle-label"><i class="fas fa-sun"></i></span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="toggle-label"><i class="fas fa-moon"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-card" style="background:var(--bg-card);border-radius:24px;margin:20px;padding:16px;border:1px solid var(--border);">
+            <div class="lang-button" onclick="openLanguageModal()">
+                <div><i class="fas fa-globe"></i> Dil / Language</div>
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+
+        <div class="info-card" style="background:var(--bg-card);border-radius:24px;margin:20px;padding:16px;border:1px solid var(--border);">
+            <div><i class="fas fa-star"></i> Uygulamayı Puanla</div>
+            <button class="menu-btn" onclick="rateApp()" style="margin-top:8px;"><i class="fas fa-star"></i> Google Play'de Puanla</button>
+        </div>
+
+        <div style="margin:20px;"><button class="logout-btn" onclick="openLogoutModal()"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</button></div>
+
+        <div id="nameModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Kullanıcı Adını Düzenle</h3>
+                    <button class="modal-close" onclick="closeNameModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="editName" class="input-field" placeholder="Kullanıcı adınız">
+                    <button class="btn-primary" onclick="saveUserName()">Kaydet</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="editModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Vücut Bilgilerini Düzenle</h3>
+                    <button class="modal-close" onclick="closeEditModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="number" id="editAge" class="input-field" placeholder="Yaş">
+                    <input type="number" id="editHeight" class="input-field" placeholder="Boy (cm)">
+                    <input type="number" id="editWeight" class="input-field" placeholder="Kilo (kg)">
+                    <select id="editGender" class="input-field">
+                        <option value="erkek">Erkek</option>
+                        <option value="kadin">Kadın</option>
+                    </select>
+                    <select id="editActivity" class="input-field">
+                        <option value="1.2">Sedanter (az hareket)</option>
+                        <option value="1.375">Hafif aktif (haftada 1-3 gün)</option>
+                        <option value="1.55">Orta aktif (haftada 3-5 gün)</option>
+                        <option value="1.725">Çok aktif (haftada 6-7 gün)</option>
+                        <option value="1.9">Aşırı aktif (günde 2 kez)</option>
+                    </select>
+                    <div class="goal-selector">
+                        <button class="goal-btn" data-goal="lose" onclick="selectGoal('lose')">Kilo Ver</button>
+                        <button class="goal-btn" data-goal="maintain" onclick="selectGoal('maintain')">Koru</button>
+                        <button class="goal-btn" data-goal="gain" onclick="selectGoal('gain')">Kilo Al</button>
+                    </div>
+                    <button class="btn-primary" id="saveProfileBtn">Kaydet</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="languageModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Dil Seçin</h3>
+                    <button class="modal-close" onclick="closeLanguageModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="lang-option" onclick="selectLanguage('tr')">
+                        <img src="https://flagcdn.com/w80/tr.png" alt="Türkçe">
+                        <span>Türkçe</span>
+                    </div>
+                    <div class="lang-option" onclick="selectLanguage('en')">
+                        <img src="https://flagcdn.com/w80/gb.png" alt="English">
+                        <span>English</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="logoutModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Çıkış Yap</h3>
+                    <button class="modal-close" onclick="closeLogoutModal()">&times;</button>
+                </div>
+                <div class="modal-body" style="text-align:center;">
+                    <i class="fas fa-question-circle" style="font-size:48px;color:var(--primary);margin-bottom:16px;"></i>
+                    <p>Çıkış yapmak istediğinize emin misiniz?</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" onclick="closeLogoutModal()">İptal</button>
+                    <button class="btn-primary" id="confirmLogoutBtn">Evet, Çıkış Yap</button>
+                </div>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span>ANA SAYFA</span></a>
+            <a href="food.html" class="nav-item"><i class="fas fa-utensils"></i><span>KALORİ</span></a>
+            <a href="dashboard.html" class="nav-item"><i class="fas fa-calendar-alt"></i><span>ANTRENMAN</span></a>
+            <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span>GELİŞİM</span></a>
+            <a href="profile.html" class="nav-item active"><i class="fas fa-user"></i><span>PROFİL</span></a>
+        </nav>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let profile = { age: null, height: null, weight: null, gender: 'erkek', activity: 1.55, goal: 'maintain' };
+        let currentUser = null;
+        let selectedGoal = 'maintain';
+        
+        function getCurrentUser() {
+            const user = localStorage.getItem('currentUser');
+            if (user) {
+                currentUser = JSON.parse(user);
+                return currentUser;
+            }
+            return null;
+        }
+        
+        // TDEE Hesapla
+        function calculateTDEE(p) {
+            if (!p.age || !p.height || !p.weight) return 0;
+            let bmr = p.gender === 'erkek' 
+                ? 10 * p.weight + 6.25 * p.height - 5 * p.age + 5
+                : 10 * p.weight + 6.25 * p.height - 5 * p.age - 161;
+            let tdee = Math.round(bmr * p.activity);
+            if (p.goal === 'lose') tdee = Math.max(tdee - 500, 1200);
+            else if (p.goal === 'gain') tdee = tdee + 300;
+            return tdee;
+        }
+        
+        async function loadProfileFromFirebase() {
+            const user = getCurrentUser();
+            if (!user || !user.uid) return;
+            
+            try {
+                const userRef = doc(db, 'users', user.uid);
+                const userDoc = await getDoc(userRef);
+                
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    if (userData.profile) {
+                        profile = userData.profile;
+                        selectedGoal = profile.goal || 'maintain';
+                        localStorage.setItem('userProfile', JSON.stringify(profile));
+                        
+                        // TDEE'yi hesapla ve dailyGoal olarak kaydet
+                        const tdee = calculateTDEE(profile);
+                        localStorage.setItem('dailyGoal', tdee);
+                        console.log("Profil yüklendi, günlük hedef:", tdee);
+                    }
+                }
+                updateUI();
+            } catch (error) {
+                console.error('Profil yüklenemedi:', error);
+                const saved = localStorage.getItem('userProfile');
+                if (saved) profile = JSON.parse(saved);
+                updateUI();
+            }
+        }
+        
+        async function saveProfileToFirebase() {
+            const user = getCurrentUser();
+            if (!user || !user.uid) return false;
+            
+            try {
+                const userRef = doc(db, 'users', user.uid);
+                await setDoc(userRef, { profile: profile }, { merge: true });
+                localStorage.setItem('userProfile', JSON.stringify(profile));
+                
+                // TDEE'yi hesapla ve dailyGoal olarak kaydet
+                const tdee = calculateTDEE(profile);
+                localStorage.setItem('dailyGoal', tdee);
+                console.log("Profil kaydedildi, günlük hedef:", tdee);
+                
+                return true;
+            } catch (error) {
+                console.error('Kayıt hatası:', error);
+                return false;
+            }
+        }
+        
+        function updateUI() {
+            const displayName = localStorage.getItem('userDisplayName') || currentUser?.name || currentUser?.email?.split('@')[0] || 'Kullanıcı';
+            document.getElementById('profileName').textContent = displayName;
+            document.getElementById('profileEmail').textContent = currentUser?.email || '';
+            document.getElementById('userNameDisplay').textContent = `👤 ${displayName}`;
+            
+            // BMI Hesapla
+            if (profile.height && profile.weight) {
+                const bmi = profile.weight / ((profile.height / 100) ** 2);
+                document.getElementById('bmiValue').textContent = bmi.toFixed(1);
+                let status = '';
+                if (bmi < 18.5) status = 'Zayıf';
+                else if (bmi < 25) status = 'İdeal';
+                else if (bmi < 30) status = 'Fazla Kilolu';
+                else status = 'Obez';
+                document.getElementById('bmiStatus').textContent = status;
+            } else {
+                document.getElementById('bmiValue').textContent = '0';
+                document.getElementById('bmiStatus').textContent = 'Bilgi giriniz';
+            }
+            
+            // TDEE Hesapla ve göster
+            const tdee = calculateTDEE(profile);
+            document.getElementById('tdeeValue').textContent = tdee;
+            
+            // Günlük kalori hedefini güncelle (food sayfası için)
+            localStorage.setItem('dailyGoal', tdee);
+            
+            const activityText = {
+                1.2: 'Sedanter (az hareket)',
+                1.375: 'Hafif aktif (haftada 1-3 gün)',
+                1.55: 'Orta aktif (haftada 3-5 gün)',
+                1.725: 'Çok aktif (haftada 6-7 gün)',
+                1.9: 'Aşırı aktif (günde 2 kez)'
+            };
+            
+            document.getElementById('bodyInfo').innerHTML = `
+                <div class="info-row" onclick="openEditModal()"><span>Yaş</span><span>${profile.age || '0'}</span></div>
+                <div class="info-row" onclick="openEditModal()"><span>Boy</span><span>${profile.height || '0'} cm</span></div>
+                <div class="info-row" onclick="openEditModal()"><span>Kilo</span><span>${profile.weight || '0'} kg</span></div>
+                <div class="info-row" onclick="openEditModal()"><span>Cinsiyet</span><span>${profile.gender === 'erkek' ? 'Erkek' : 'Kadın'}</span></div>
+                <div class="info-row" onclick="openEditModal()"><span>Aktivite</span><span>${activityText[profile.activity] || 'Orta aktif'}</span></div>
+                <div class="info-row" onclick="openEditModal()"><span>Hedef</span><span>${profile.goal === 'lose' ? 'Kilo Vermek' : profile.goal === 'gain' ? 'Kilo Almak' : 'Korumak'}</span></div>
+            `;
+        }
+        
+        function uploadAvatar(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const avatarData = e.target.result;
+                localStorage.setItem(`avatar_${currentUser?.uid || 'default'}`, avatarData);
+                document.getElementById('avatarImage').src = avatarData;
+                document.getElementById('avatarImage').style.display = 'block';
+                document.getElementById('avatarPlaceholder').style.display = 'none';
+                showToast('Profil fotoğrafı güncellendi', 'success');
+            };
+            reader.readAsDataURL(file);
+            input.value = '';
+        }
+        
+        function openNameModal() {
+            document.getElementById('editName').value = localStorage.getItem('userDisplayName') || '';
+            document.getElementById('nameModal').style.display = 'flex';
+        }
+        function closeNameModal() { document.getElementById('nameModal').style.display = 'none'; }
+        
+        function saveUserName() {
+            const newName = document.getElementById('editName').value.trim();
+            if (!newName) { showToast('Lütfen bir isim girin', 'error'); return; }
+            localStorage.setItem('userDisplayName', newName);
+            if (currentUser) {
+                currentUser.name = newName;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            }
+            closeNameModal();
+            updateUI();
+            showToast('Kullanıcı adı güncellendi', 'success');
+        }
+        
+        function openEditModal() {
+            document.getElementById('editAge').value = profile.age || '';
+            document.getElementById('editHeight').value = profile.height || '';
+            document.getElementById('editWeight').value = profile.weight || '';
+            document.getElementById('editGender').value = profile.gender || 'erkek';
+            document.getElementById('editActivity').value = profile.activity || 1.55;
+            selectedGoal = profile.goal || 'maintain';
+            document.querySelectorAll('.goal-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.goal === selectedGoal) btn.classList.add('active');
+            });
+            document.getElementById('editModal').style.display = 'flex';
+        }
+        function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+        
+        function selectGoal(goal) {
+            selectedGoal = goal;
+            document.querySelectorAll('.goal-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.goal === goal) btn.classList.add('active');
+            });
+        }
+        
+        async function saveProfile() {
+            const age = parseInt(document.getElementById('editAge').value);
+            const height = parseInt(document.getElementById('editHeight').value);
+            const weight = parseInt(document.getElementById('editWeight').value);
+            const gender = document.getElementById('editGender').value;
+            const activity = parseFloat(document.getElementById('editActivity').value);
+            
+            if (isNaN(age) || age < 10 || age > 120) {
+                showToast('Geçerli bir yaş girin (10-120)', 'error');
+                return;
+            }
+            if (isNaN(height) || height < 100 || height > 250) {
+                showToast('Geçerli bir boy girin (100-250 cm)', 'error');
+                return;
+            }
+            if (isNaN(weight) || weight < 20 || weight > 300) {
+                showToast('Geçerli bir kilo girin (20-300 kg)', 'error');
+                return;
+            }
+            
+            profile = { age, height, weight, gender, activity, goal: selectedGoal };
+            await saveProfileToFirebase();
+            updateUI();
+            closeEditModal();
+            showToast('Profil bilgileriniz güncellendi!', 'success');
+        }
+        
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            const themeToggle = document.getElementById('themeToggle');
+            if (themeToggle) themeToggle.checked = newTheme === 'dark';
+        }
+        
+        function selectLanguage(lang) {
+            localStorage.setItem('language', lang);
+            showToast(lang === 'tr' ? 'Dil Türkçe olarak değiştirildi' : 'Language changed to English', 'success');
+            setTimeout(() => window.location.reload(), 500);
+        }
+        
+        function openLanguageModal() { document.getElementById('languageModal').style.display = 'flex'; }
+        function closeLanguageModal() { document.getElementById('languageModal').style.display = 'none'; }
+        
+        function openLogoutModal() { document.getElementById('logoutModal').style.display = 'flex'; }
+        function closeLogoutModal() { document.getElementById('logoutModal').style.display = 'none'; }
+        
+        async function confirmLogout() {
+            closeLogoutModal();
+            try { await signOut(auth); } catch(e) { console.error(e); }
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+        
+        function rateApp() { showToast('🔜 Bu özellik yakında eklenecek!', 'info'); }
+        function toggleAccordion() {
+            const content = document.getElementById('accordionContent');
+            const icon = document.getElementById('accordionIcon');
+            content.classList.toggle('open');
+            icon.classList.toggle('open');
+        }
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800', info: '#2196f3' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        window.toggleAccordion = toggleAccordion;
+        window.openEditModal = openEditModal;
+        window.closeEditModal = closeEditModal;
+        window.saveProfile = saveProfile;
+        window.selectGoal = selectGoal;
+        window.openNameModal = openNameModal;
+        window.closeNameModal = closeNameModal;
+        window.saveUserName = saveUserName;
+        window.uploadAvatar = uploadAvatar;
+        window.toggleTheme = toggleTheme;
+        window.selectLanguage = selectLanguage;
+        window.openLanguageModal = openLanguageModal;
+        window.closeLanguageModal = closeLanguageModal;
+        window.openLogoutModal = openLogoutModal;
+        window.closeLogoutModal = closeLogoutModal;
+        window.confirmLogout = confirmLogout;
+        window.rateApp = rateApp;
+        
+        document.getElementById('saveProfileBtn').addEventListener('click', saveProfile);
+        document.getElementById('confirmLogoutBtn').addEventListener('click', confirmLogout);
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            getCurrentUser();
+            loadProfileFromFirebase();
+            const themeToggle = document.getElementById('themeToggle');
+            if (themeToggle) themeToggle.checked = document.documentElement.getAttribute('data-theme') === 'dark';
+        });
+
+        // Sidebar menü aç/kapa
+const hamburgerBtn = document.getElementById('hamburgerBtn');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
+const sidebarClose = document.getElementById('sidebarClose');
+
+function openSidebar() {
+    sidebar.classList.add('open');
+    sidebarOverlay.classList.add('open');
+    hamburgerBtn.classList.add('open');
+}
+
+function closeSidebar() {
+    sidebar.classList.remove('open');
+    sidebarOverlay.classList.remove('open');
+    hamburgerBtn.classList.remove('open');
+}
+
+if (hamburgerBtn) {
+    hamburgerBtn.addEventListener('click', openSidebar);
+    sidebarClose.addEventListener('click', closeSidebar);
+    sidebarOverlay.addEventListener('click', closeSidebar);
+}
+
+// İstatistikler alt menü aç/kapa
+const statsSectionTitle = document.getElementById('statsSectionTitle');
+const statsSubmenu = document.getElementById('statsSubmenu');
+const statsArrow = document.getElementById('statsArrow');
+
+if (statsSectionTitle) {
+    statsSectionTitle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        statsSubmenu.classList.toggle('open');
+        statsArrow.classList.toggle('rotate');
+    });
+}
+
+function logoutUser() {
+    if (confirm('Çıkış yapmak istediğinize emin misiniz?')) {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    }
+}
+    </script>
+</body>
+</html>

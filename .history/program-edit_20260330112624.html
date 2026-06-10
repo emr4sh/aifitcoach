@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AI FitCoach - Program Oluştur</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            padding-bottom: 100px;
+        }
+        
+        .edit-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-header);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .back-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 40px;
+            height: 40px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        .back-btn:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+        }
+        .edit-header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .program-info {
+            padding: 20px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+        }
+        .program-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--primary);
+        }
+        .program-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .filter-chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 16px 20px;
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border);
+        }
+        .chip {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .chip.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .selected-area {
+            background: var(--bg-card);
+            border-radius: 20px;
+            margin: 16px 20px;
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+        .selected-header {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .selected-count {
+            background: var(--primary);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .selected-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .selected-tag {
+            background: var(--primary);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .selected-tag i {
+            cursor: pointer;
+            font-size: 10px;
+            opacity: 0.8;
+        }
+        .selected-tag i:hover {
+            opacity: 1;
+        }
+        .empty-selected {
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-align: center;
+            padding: 12px;
+        }
+        
+        .exercises-list {
+            padding: 0 20px;
+            margin-bottom: 20px;
+        }
+        .exercise-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .exercise-item:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+        .exercise-item.selected {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+        .exercise-name {
+            font-weight: 500;
+            font-size: 15px;
+        }
+        .exercise-icon {
+            color: var(--primary);
+            font-size: 18px;
+        }
+        
+        .fixed-bottom {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            z-index: 100;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .save-btn {
+            background: var(--primary);
+            border: none;
+            padding: 14px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+        .save-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+        .save-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 14px;
+            animation: fadeOut 2s forwards;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="edit-header">
+            <button class="back-btn" id="backButton"><i class="fas fa-arrow-left"></i></button>
+            <h1>Program Oluştur</h1>
+        </div>
+        
+        <div class="program-info">
+            <div class="program-title" id="programTitle">Yeni Program</div>
+            <div class="program-desc" id="programDesc">Açıklama</div>
+        </div>
+
+        <div class="filter-chips" id="filterChips">
+            <button class="chip active" data-part="all">Tümü</button>
+            <button class="chip" data-part="chest">Göğüs</button>
+            <button class="chip" data-part="shoulders">Omuz</button>
+            <button class="chip" data-part="biceps">Biceps</button>
+            <button class="chip" data-part="triceps">Triceps</button>
+            <button class="chip" data-part="back">Sırt</button>
+            <button class="chip" data-part="abs">Karın</button>
+            <button class="chip" data-part="legs">Bacak</button>
+        </div>
+
+        <div class="selected-area">
+            <div class="selected-header">
+                <span>Seçilen Egzersizler</span>
+                <span class="selected-count" id="selectedCount">0</span>
+            </div>
+            <div id="selectedTags" class="selected-tags"></div>
+        </div>
+
+        <div class="exercises-list" id="exercisesList"></div>
+
+        <div class="fixed-bottom">
+            <button class="save-btn" id="saveProgramBtn">Programı Kaydet</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const exercisesData = {
+            chest: [
+                { id: 1, name: "Bench Press" },
+                { id: 2, name: "Incline Dumbbell Press" },
+                { id: 3, name: "Dumbbell Fly" },
+                { id: 4, name: "Cable Crossover" },
+                { id: 5, name: "Dips" }
+            ],
+            shoulders: [
+                { id: 6, name: "Shoulder Press" },
+                { id: 7, name: "Lateral Raise" },
+                { id: 8, name: "Front Raise" },
+                { id: 9, name: "Rear Delt Fly" }
+            ],
+            biceps: [
+                { id: 10, name: "Barbell Curl" },
+                { id: 11, name: "Dumbbell Curl" },
+                { id: 12, name: "Hammer Curl" },
+                { id: 13, name: "Concentration Curl" }
+            ],
+            triceps: [
+                { id: 14, name: "Tricep Pushdown" },
+                { id: 15, name: "Skull Crusher" },
+                { id: 16, name: "Overhead Extension" },
+                { id: 17, name: "Tricep Dips" }
+            ],
+            back: [
+                { id: 18, name: "Lat Pulldown" },
+                { id: 19, name: "Barbell Row" },
+                { id: 20, name: "Pull Up" },
+                { id: 21, name: "Deadlift" }
+            ],
+            abs: [
+                { id: 22, name: "Crunch" },
+                { id: 23, name: "Leg Raise" },
+                { id: 24, name: "Plank" },
+                { id: 25, name: "Russian Twist" }
+            ],
+            legs: [
+                { id: 26, name: "Squat" },
+                { id: 27, name: "Lunge" },
+                { id: 28, name: "Leg Press" },
+                { id: 29, name: "Romanian Deadlift" }
+            ]
+        };
+        
+        let selectedExercises = [];
+        let currentFilter = 'all';
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const programTitle = urlParams.get('title') || 'Yeni Program';
+        const programDesc = urlParams.get('desc') || '';
+        
+        document.getElementById('programTitle').textContent = programTitle;
+        document.getElementById('programDesc').textContent = programDesc || 'Özel antrenman programı';
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const oldToasts = document.querySelectorAll('.toast');
+            oldToasts.forEach(toast => toast.remove());
+            
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        async function saveProgramToFirebase(program) {
+            const user = auth.currentUser;
+            const storedUser = localStorage.getItem('currentUser');
+            let userId = null;
+            
+            if (user) {
+                userId = user.uid;
+            } else if (storedUser) {
+                const userData = JSON.parse(storedUser);
+                userId = userData.uid;
+            }
+            
+            if (!userId) {
+                let myPrograms = localStorage.getItem('myPrograms');
+                myPrograms = myPrograms ? JSON.parse(myPrograms) : [];
+                myPrograms.push(program);
+                localStorage.setItem('myPrograms', JSON.stringify(myPrograms));
+                return true;
+            }
+            
+            try {
+                const userRef = doc(db, 'users', userId);
+                const userDoc = await getDoc(userRef);
+                let myPrograms = [];
+                if (userDoc.exists()) {
+                    myPrograms = userDoc.data().myPrograms || [];
+                }
+                myPrograms.push(program);
+                await setDoc(userRef, { myPrograms: myPrograms }, { merge: true });
+                return true;
+            } catch (error) {
+                console.error('Kayıt hatası:', error);
+                return false;
+            }
+        }
+        
+        function renderExercises() {
+            let exercises = [];
+            if (currentFilter === 'all') {
+                for (let part in exercisesData) {
+                    exercises.push(...exercisesData[part]);
+                }
+            } else {
+                exercises = exercisesData[currentFilter] || [];
+            }
+            
+            const container = document.getElementById('exercisesList');
+            if (!container) return;
+            
+            if (exercises.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary);">Bu bölge için egzersiz bulunamadı</div>';
+                return;
+            }
+            
+            container.innerHTML = exercises.map(ex => `
+                <div class="exercise-item ${selectedExercises.some(e => e.id === ex.id) ? 'selected' : ''}" onclick="toggleExercise(${ex.id}, '${ex.name.replace(/'/g, "\\'")}')">
+                    <span class="exercise-name">${ex.name}</span>
+                    <i class="fas ${selectedExercises.some(e => e.id === ex.id) ? 'fa-check-circle' : 'fa-plus-circle'} exercise-icon"></i>
+                </div>
+            `).join('');
+        }
+        
+        function toggleExercise(id, name) {
+            const index = selectedExercises.findIndex(e => e.id === id);
+            if (index === -1) {
+                selectedExercises.push({ id, name });
+            } else {
+                selectedExercises.splice(index, 1);
+            }
+            updateSelectedDisplay();
+            renderExercises();
+        }
+        
+        function updateSelectedDisplay() {
+            document.getElementById('selectedCount').textContent = selectedExercises.length;
+            const container = document.getElementById('selectedTags');
+            if (!container) return;
+            
+            if (selectedExercises.length === 0) {
+                container.innerHTML = '<div class="empty-selected">Henüz egzersiz seçilmedi</div>';
+                return;
+            }
+            
+            container.innerHTML = selectedExercises.map((ex, i) => `
+                <div class="selected-tag">
+                    ${ex.name} 
+                    <i class="fas fa-times" onclick="event.stopPropagation(); removeExercise(${i})"></i>
+                </div>
+            `).join('');
+        }
+        
+        function removeExercise(index) {
+            selectedExercises.splice(index, 1);
+            updateSelectedDisplay();
+            renderExercises();
+        }
+        
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.onclick = () => {
+                document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                currentFilter = chip.dataset.part;
+                renderExercises();
+            };
+        });
+        
+        async function saveProgram() {
+            console.log("Kaydet butonuna tıklandı");
+            console.log("Seçilen egzersiz sayısı:", selectedExercises.length);
+            
+            if (selectedExercises.length === 0) {
+                showToast('Lütfen en az bir egzersiz seçin', 'error');
+                return;
+            }
+            
+            const newProgram = {
+                id: Date.now(),
+                title: programTitle,
+                description: programDesc,
+                creator: 'Benim Programım',
+                exercises: selectedExercises,
+                createdAt: new Date().toISOString()
+            };
+            
+            console.log("Oluşturulan program:", newProgram);
+            
+            const saveBtn = document.getElementById('saveProgramBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Kaydediliyor...';
+            
+            const success = await saveProgramToFirebase(newProgram);
+            
+            if (success) {
+                showToast(`✅ "${programTitle}" programı başarıyla kaydedildi!`, 'success');
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 1500);
+            } else {
+                showToast('Kayıt sırasında hata oluştu', 'error');
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Programı Kaydet';
+            }
+        }
+        
+        function goBack() {
+            console.log("Geri butonuna tıklandı, dashboard.html'e yönlendiriliyor");
+            window.location.href = 'dashboard.html';
+        }
+        
+        window.toggleExercise = toggleExercise;
+        window.removeExercise = removeExercise;
+        
+        const backButton = document.getElementById('backButton');
+        if (backButton) {
+            backButton.addEventListener('click', goBack);
+            console.log("Geri butonuna event listener eklendi");
+        } else {
+            console.error("Geri butonu bulunamadı!");
+        }
+        
+        const saveBtn = document.getElementById('saveProgramBtn');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', saveProgram);
+            console.log("Kaydet butonuna event listener eklendi");
+        } else {
+            console.error("Kaydet butonu bulunamadı!");
+        }
+        
+        renderExercises();
+        updateSelectedDisplay();
+    </script>
+</body>
+</html>

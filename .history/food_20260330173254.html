@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AI FitCoach - Kalori Takibi</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            padding-bottom: 80px;
+        }
+        
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .logo i {
+            margin-right: 6px;
+        }
+        
+        .calendar-bar {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            padding: 12px 0;
+            overflow-x: auto;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .calendar-days-bar {
+            display: inline-flex;
+            gap: 8px;
+            padding: 0 16px;
+        }
+        
+        .calendar-day-item {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 60px;
+            padding: 8px 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .calendar-day-item.selected {
+            background: white;
+            color: var(--primary);
+        }
+        
+        .calendar-day-item.has-meal {
+            border: 2px solid #ffeb3b;
+        }
+        
+        .day-name {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+        
+        .day-number {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .calorie-header {
+            background: var(--bg-card);
+            border-radius: 28px;
+            margin: 20px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+        
+        .macro-grid {
+            display: flex;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        
+        .macro-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+        
+        .macro-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .progress-bar {
+            background: var(--border);
+            border-radius: 20px;
+            height: 8px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+        
+        .progress-fill {
+            background: var(--primary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .meal-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            margin: 16px 20px;
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+        
+        .meal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .meal-header h4 {
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .add-btn {
+            background: var(--primary-soft);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .add-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .food-item:last-child {
+            border-bottom: none;
+        }
+        
+        .food-info {
+            flex: 1;
+        }
+        
+        .food-name {
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .food-amount {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        
+        .food-macros {
+            font-size: 10px;
+            color: var(--primary);
+            margin-top: 4px;
+        }
+        
+        .food-calories {
+            font-weight: 600;
+            color: var(--primary);
+            margin-right: 12px;
+        }
+        
+        .remove-food {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 8px;
+        }
+        
+        .remove-food:hover {
+            color: #f44336;
+        }
+        
+        .empty-meals {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+        }
+        
+        .reset-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 14px;
+            border-radius: 30px;
+            width: calc(100% - 40px);
+            margin: 0 20px 20px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .reset-btn:hover {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 18px;
+            z-index: 100;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+        
+        .nav-item i {
+            font-size: 20px;
+        }
+        
+        .nav-item.active {
+            color: var(--primary);
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 14px;
+            animation: fadeOut 2s forwards;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="top-bar">
+    <div class="logo">
+        <button class="hamburger-menu" id="hamburgerBtn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <i class="fas fa-dumbbell"></i> AI FitCoach
+    </div>
+    <div><a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a><span id="userNameDisplay"></span></div>
+</div>
+
+<!-- Sidebar Menü -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h3><i class="fas fa-chart-line"></i> Menü</h3>
+        <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="sidebar-content">
+        <div class="sidebar-section">
+            <div class="sidebar-section-title" id="statsSectionTitle">
+                <i class="fas fa-chart-simple"></i> İstatistikler
+                <i class="fas fa-chevron-down" id="statsArrow"></i>
+            </div>
+            <div class="sidebar-submenu" id="statsSubmenu">
+                <div class="sidebar-item" onclick="window.location.href='stats-weight.html'">
+                    <i class="fas fa-weight-scale"></i>
+                    <span>Kilo</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'">
+                    <i class="fas fa-percent"></i>
+                    <span>Yağ</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'">
+                    <i class="fas fa-dumbbell"></i>
+                    <span>Ağırlık</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="sidebar-footer">
+        <div class="sidebar-item" onclick="logoutUser()">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Çıkış Yap</span>
+        </div>
+    </div>
+</div>
+        
+        <div class="calendar-bar">
+            <div id="calendarDaysBar" class="calendar-days-bar"></div>
+        </div>
+        
+        <div class="calorie-header">
+            <div id="selectedDateText" style="text-align:center; margin-bottom:12px; font-weight:500;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <div style="font-size:13px; color:var(--text-secondary);">Bugün Tüketilen</div>
+                    <div style="font-size:32px; font-weight:800;" id="totalCalories">0</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:13px; color:var(--text-secondary);">Günlük Hedef</div>
+                    <div style="font-size:24px; font-weight:700;" id="dailyGoal">2000</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="calorieProgress"></div>
+            </div>
+            <div class="macro-grid">
+                <div class="macro-item">
+                    <div class="macro-value" id="totalProtein">0</div>
+                    <div style="font-size:12px;">Protein</div>
+                </div>
+                <div class="macro-item">
+                    <div class="macro-value" id="totalCarbs">0</div>
+                    <div style="font-size:12px;">Karbonhidrat</div>
+                </div>
+                <div class="macro-item">
+                    <div class="macro-value" id="totalFat">0</div>
+                    <div style="font-size:12px;">Yağ</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="meal-card">
+            <div class="meal-header">
+                <h4><i class="fas fa-sun"></i> Kahvaltı</h4>
+                <button class="add-btn" onclick="addFood('breakfast')"><i class="fas fa-plus"></i> Ekle</button>
+            </div>
+            <div id="breakfastList" class="meals-list"></div>
+        </div>
+        
+        <div class="meal-card">
+            <div class="meal-header">
+                <h4><i class="fas fa-utensils"></i> Öğle Yemeği</h4>
+                <button class="add-btn" onclick="addFood('lunch')"><i class="fas fa-plus"></i> Ekle</button>
+            </div>
+            <div id="lunchList" class="meals-list"></div>
+        </div>
+        
+        <div class="meal-card">
+            <div class="meal-header">
+                <h4><i class="fas fa-moon"></i> Akşam Yemeği</h4>
+                <button class="add-btn" onclick="addFood('dinner')"><i class="fas fa-plus"></i> Ekle</button>
+            </div>
+            <div id="dinnerList" class="meals-list"></div>
+        </div>
+        
+        <div class="meal-card">
+            <div class="meal-header">
+                <h4><i class="fas fa-apple-alt"></i> Atıştırmalık</h4>
+                <button class="add-btn" onclick="addFood('snack')"><i class="fas fa-plus"></i> Ekle</button>
+            </div>
+            <div id="snackList" class="meals-list"></div>
+        </div>
+        
+        <button class="reset-btn" onclick="resetSelectedDay()"><i class="fas fa-trash"></i> Günlük Sıfırla</button>
+        
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span>ANA SAYFA</span></a>
+            <a href="food.html" class="nav-item active"><i class="fas fa-utensils"></i><span>KALORİ</span></a>
+            <a href="dashboard.html" class="nav-item"><i class="fas fa-calendar-alt"></i><span>ANTRENMAN</span></a>
+            <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span>GELİŞİM</span></a>
+            <a href="profile.html" class="nav-item"><i class="fas fa-user"></i><span>PROFİL</span></a>
+        </nav>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let allMeals = {};
+        let selectedDate = new Date();
+        let dailyGoal = 2000;
+        let currentUserId = null;
+        
+        function getDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+        
+        // Profilden TDEE hesapla
+        function calculateTDEE(profile) {
+            if (!profile.age || !profile.height || !profile.weight) return 2000;
+            let bmr = profile.gender === 'erkek' 
+                ? 10 * profile.weight + 6.25 * profile.height - 5 * profile.age + 5
+                : 10 * profile.weight + 6.25 * profile.height - 5 * profile.age - 161;
+            let tdee = Math.round(bmr * profile.activity);
+            if (profile.goal === 'lose') tdee = Math.max(tdee - 500, 1200);
+            else if (profile.goal === 'gain') tdee = tdee + 300;
+            return tdee;
+        }
+        
+        // Günlük hedefi Firebase'den yükle
+        async function loadDailyGoalFromFirebase() {
+            if (!currentUserId) {
+                console.log("Kullanıcı giriş yapmamış, varsayılan hedef: 2000");
+                dailyGoal = 2000;
+                document.getElementById('dailyGoal').textContent = dailyGoal;
+                return;
+            }
+            
+            try {
+                const userRef = doc(db, 'users', currentUserId);
+                const userDoc = await getDoc(userRef);
+                
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    const profile = userData.profile;
+                    
+                    if (profile && profile.age && profile.height && profile.weight) {
+                        dailyGoal = calculateTDEE(profile);
+                        console.log("Profil verilerinden hesaplanan günlük hedef:", dailyGoal);
+                    } else {
+                        // Profil verileri eksikse varsayılan değer
+                        dailyGoal = 2000;
+                        console.log("Profil verileri eksik, varsayılan hedef: 2000");
+                    }
+                } else {
+                    dailyGoal = 2000;
+                }
+                document.getElementById('dailyGoal').textContent = dailyGoal;
+            } catch (error) {
+                console.error('Günlük hedef yüklenemedi:', error);
+                dailyGoal = 2000;
+                document.getElementById('dailyGoal').textContent = dailyGoal;
+            }
+        }
+        
+        async function loadMealsFromFirebase() {
+            if (!currentUserId) {
+                console.log("Kullanıcı giriş yapmamış, localStorage'dan yükleniyor");
+                const saved = localStorage.getItem('allMeals');
+                if (saved) {
+                    allMeals = JSON.parse(saved);
+                } else {
+                    allMeals = {};
+                }
+                await loadDailyGoalFromFirebase();
+                updateDisplay();
+                renderCalendar();
+                return;
+            }
+            
+            try {
+                const userRef = doc(db, 'users', currentUserId);
+                const userDoc = await getDoc(userRef);
+                
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    allMeals = userData.allMeals || {};
+                    
+                    // Profil verilerinden günlük hedefi hesapla
+                    const profile = userData.profile;
+                    if (profile && profile.age && profile.height && profile.weight) {
+                        dailyGoal = calculateTDEE(profile);
+                        console.log("Yemek verileri yüklendi, günlük hedef:", dailyGoal);
+                    } else {
+                        dailyGoal = 2000;
+                    }
+                } else {
+                    allMeals = {};
+                    dailyGoal = 2000;
+                }
+                document.getElementById('dailyGoal').textContent = dailyGoal;
+                updateDisplay();
+                renderCalendar();
+            } catch (error) {
+                console.error('Yemek verileri yüklenemedi:', error);
+                const saved = localStorage.getItem('allMeals');
+                if (saved) allMeals = JSON.parse(saved);
+                await loadDailyGoalFromFirebase();
+                updateDisplay();
+                renderCalendar();
+            }
+        }
+        
+        async function saveMealsToFirebase() {
+            if (!currentUserId) {
+                console.log("Kullanıcı giriş yapmamış, localStorage'a kaydediliyor");
+                localStorage.setItem('allMeals', JSON.stringify(allMeals));
+                return;
+            }
+            
+            try {
+                const userRef = doc(db, 'users', currentUserId);
+                await setDoc(userRef, { allMeals: allMeals }, { merge: true });
+                console.log("Yemek verileri Firebase'e kaydedildi");
+            } catch (error) {
+                console.error('Kayıt hatası:', error);
+            }
+        }
+        
+        function renderCalendar() {
+            const container = document.getElementById('calendarDaysBar');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            let startDate = new Date(today);
+            startDate.setDate(today.getDate() - 30);
+            
+            for (let i = 0; i < 61; i++) {
+                let date = new Date(startDate);
+                date.setDate(startDate.getDate() + i);
+                date.setHours(0, 0, 0, 0);
+                
+                const isSelected = selectedDate.toDateString() === date.toDateString();
+                const dateKey = getDateKey(date);
+                const meals = allMeals[dateKey];
+                const hasMeal = meals && Object.values(meals).some(arr => arr && arr.length > 0);
+                
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'calendar-day-item';
+                if (isSelected) dayDiv.classList.add('selected');
+                if (hasMeal) dayDiv.classList.add('has-meal');
+                
+                const dayNames = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+                dayDiv.innerHTML = `<span class="day-name">${dayNames[date.getDay()]}</span><span class="day-number">${date.getDate()}</span>`;
+                dayDiv.onclick = (function(d) { return function() { selectDate(d); }; })(new Date(date));
+                container.appendChild(dayDiv);
+            }
+            
+            setTimeout(() => {
+                const selected = document.querySelector('.calendar-day-item.selected');
+                if (selected) selected.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }, 100);
+        }
+        
+        function selectDate(date) {
+            selectedDate = date;
+            renderCalendar();
+            updateDisplay();
+        }
+        
+        function updateDisplay() {
+            const dateKey = getDateKey(selectedDate);
+            document.getElementById('selectedDateText').innerHTML = `<i class="fas fa-calendar-day"></i> ${selectedDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+            document.getElementById('dailyGoal').textContent = dailyGoal;
+            
+            const meals = allMeals[dateKey] || { breakfast: [], lunch: [], dinner: [], snack: [] };
+            let totalCal = 0, totalProtein = 0, totalCarbs = 0, totalFat = 0;
+            
+            const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
+            
+            mealTypes.forEach(meal => {
+                const items = meals[meal] || [];
+                items.forEach(item => {
+                    totalCal += item.totalCalories || 0;
+                    totalProtein += item.protein || 0;
+                    totalCarbs += item.carbs || 0;
+                    totalFat += item.fat || 0;
+                });
+                
+                const container = document.getElementById(`${meal}List`);
+                if (container) {
+                    if (items.length === 0) {
+                        container.innerHTML = '<div class="empty-meals"><i class="fas fa-plus-circle"></i> Henüz eklenmedi</div>';
+                    } else {
+                        container.innerHTML = items.map((item, idx) => `
+                            <div class="food-item">
+                                <div class="food-info">
+                                    <div class="food-name">${escapeHtml(item.name)}</div>
+                                    <div class="food-amount">${item.amount}</div>
+                                    <div class="food-macros">🍗 ${item.protein}g | 🍚 ${item.carbs}g | 🧈 ${item.fat}g</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span class="food-calories">${item.totalCalories} kcal</span>
+                                    <button class="remove-food" onclick="removeFood('${meal}', ${idx})"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+            });
+            
+            document.getElementById('totalCalories').textContent = totalCal;
+            document.getElementById('totalProtein').textContent = totalProtein;
+            document.getElementById('totalCarbs').textContent = totalCarbs;
+            document.getElementById('totalFat').textContent = totalFat;
+            
+            const percent = Math.min((totalCal / dailyGoal) * 100, 100);
+            document.getElementById('calorieProgress').style.width = `${percent}%`;
+        }
+        
+        function addFood(mealType) {
+            const dateKey = getDateKey(selectedDate);
+            window.location.href = `food-add.html?meal=${mealType}&date=${dateKey}`;
+        }
+        
+        async function removeFood(meal, index) {
+            const dateKey = getDateKey(selectedDate);
+            if (allMeals[dateKey] && allMeals[dateKey][meal]) {
+                allMeals[dateKey][meal].splice(index, 1);
+                await saveMealsToFirebase();
+                updateDisplay();
+                renderCalendar();
+                showToast('Yemek kaldırıldı', 'warning');
+            }
+        }
+        
+        async function resetSelectedDay() {
+            if (confirm('Bu günün tüm yemek kayıtlarını silmek istediğinize emin misiniz?')) {
+                const dateKey = getDateKey(selectedDate);
+                allMeals[dateKey] = { breakfast: [], lunch: [], dinner: [], snack: [] };
+                await saveMealsToFirebase();
+                updateDisplay();
+                renderCalendar();
+                showToast('Günlük kayıtlar sıfırlandı', 'success');
+            }
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                const displayName = localStorage.getItem('userDisplayName') || userData.name || userData.email.split('@')[0];
+                nameSpan.innerHTML = `<i class="fas fa-user-circle"></i> ${displayName}`;
+            }
+        }
+        
+        // Auth state listener
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                console.log("Kullanıcı giriş yaptı:", user.uid);
+                currentUserId = user.uid;
+                localStorage.setItem('currentUser', JSON.stringify({
+                    uid: user.uid,
+                    email: user.email,
+                    name: user.displayName || user.email.split('@')[0]
+                }));
+                updateUserName();
+                await loadMealsFromFirebase();
+            } else {
+                console.log("Kullanıcı çıkış yaptı");
+                currentUserId = null;
+                await loadMealsFromFirebase();
+                updateUserName();
+            }
+        });
+        
+        // URL'den tarih yükle (food-add sayfasından dönüşte)
+        function loadDateFromURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const dateParam = urlParams.get('date');
+            if (dateParam) {
+                const [year, month, day] = dateParam.split('-').map(Number);
+                selectedDate = new Date(year, month - 1, day);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+        
+        // Global functions
+        window.addFood = addFood;
+        window.removeFood = removeFood;
+        window.resetSelectedDay = resetSelectedDay;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDateFromURL();
+            updateUserName();
+            
+            // Mevcut kullanıcıyı kontrol et
+            const storedUser = localStorage.getItem('currentUser');
+            if (storedUser) {
+                const userData = JSON.parse(storedUser);
+                currentUserId = userData.uid;
+                loadMealsFromFirebase();
+            } else {
+                loadMealsFromFirebase();
+            }
+        });
+
+        // Sidebar menü aç/kapa
+const hamburgerBtn = document.getElementById('hamburgerBtn');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
+const sidebarClose = document.getElementById('sidebarClose');
+
+function openSidebar() {
+    sidebar.classList.add('open');
+    sidebarOverlay.classList.add('open');
+    hamburgerBtn.classList.add('open');
+}
+
+function closeSidebar() {
+    sidebar.classList.remove('open');
+    sidebarOverlay.classList.remove('open');
+    hamburgerBtn.classList.remove('open');
+}
+
+if (hamburgerBtn) {
+    hamburgerBtn.addEventListener('click', openSidebar);
+    sidebarClose.addEventListener('click', closeSidebar);
+    sidebarOverlay.addEventListener('click', closeSidebar);
+}
+
+// İstatistikler alt menü aç/kapa
+const statsSectionTitle = document.getElementById('statsSectionTitle');
+const statsSubmenu = document.getElementById('statsSubmenu');
+const statsArrow = document.getElementById('statsArrow');
+
+if (statsSectionTitle) {
+    statsSectionTitle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        statsSubmenu.classList.toggle('open');
+        statsArrow.classList.toggle('rotate');
+    });
+}
+
+function logoutUser() {
+    if (confirm('Çıkış yapmak istediğinize emin misiniz?')) {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    }
+}
+    </script>
+</body>
+</html>

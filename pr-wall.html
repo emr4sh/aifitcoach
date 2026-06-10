@@ -1,0 +1,364 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Kişisel Rekorlar</title>
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        const savedColor = localStorage.getItem('themeColor') || 'default';
+        document.documentElement.setAttribute('data-theme-color', savedColor);
+    </script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg-primary); color:var(--text-primary); }
+        .app-container { max-width:500px; margin:0 auto; min-height:100vh; background:var(--bg-primary); padding-bottom:80px; }
+
+        .top-bar { position:sticky; top:0; z-index:100; background:var(--bg-header); border-bottom:1px solid var(--border); padding:12px 16px; display:flex; justify-content:space-between; align-items:center; }
+        .logo { font-size:1.2rem; font-weight:700; color:var(--primary); display:flex; align-items:center; gap:10px; }
+        .hamburger-menu { background:transparent; border:none; cursor:pointer; display:flex; flex-direction:column; gap:5px; padding:6px; border-radius:30px; }
+        .hamburger-menu span { width:22px; height:2px; background:var(--text-primary); border-radius:2px; }
+        .btn-link { background:var(--primary-soft); color:var(--primary); padding:6px 12px; border-radius:30px; text-decoration:none; font-size:12px; }
+
+        .sidebar { position:fixed; top:0; left:-280px; width:280px; height:100%; background:var(--bg-card); border-right:1px solid var(--border); z-index:1000; transition:left 0.3s ease; overflow-y:auto; }
+        .sidebar.open { left:0; }
+        .sidebar-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; opacity:0; visibility:hidden; transition:all 0.3s ease; }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
+        .sidebar-header { padding:20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+        .sidebar-header h3 { font-size:18px; font-weight:600; color:var(--primary); }
+        .sidebar-close { background:var(--bg-secondary); border:1px solid var(--border); width:32px; height:32px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .sidebar-content { padding:16px; padding-bottom:80px; }
+        .sidebar-section-title { font-size:14px; font-weight:600; color:var(--text-secondary); margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; cursor:pointer; }
+        .sidebar-section-title i:last-child { font-size:12px; transition:transform 0.2s; margin-left:auto; }
+        .sidebar-section-title i.rotate { transform:rotate(180deg); }
+        .sidebar-submenu { max-height:0; overflow:hidden; transition:max-height 0.3s ease; padding-left:28px; }
+        .sidebar-submenu.open { max-height:200px; }
+        .sidebar-item { padding:12px 16px; cursor:pointer; display:flex; align-items:center; gap:12px; border-radius:16px; margin-bottom:4px; font-size:14px; }
+        .sidebar-item:hover { background:var(--primary-soft); }
+        .sidebar-item i { width:24px; color:var(--primary); }
+        .sidebar-item.active-page { background:var(--primary-soft); color:var(--primary); font-weight:600; }
+        .sidebar-footer { position:absolute; bottom:0; left:0; right:0; padding:16px; border-top:1px solid var(--border); background:var(--bg-card); }
+
+        .page-header { padding:20px 20px 10px; display:flex; align-items:center; gap:12px; }
+        .back-btn { background:var(--bg-secondary); border:1px solid var(--border); width:36px; height:36px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; }
+        .page-header h1 { font-size:20px; font-weight:700; }
+
+        .shelf-section { padding:10px 20px 24px; }
+        .shelf-label { font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+        .shelf-label::after { content:''; flex:1; height:1px; background:var(--border); }
+        .shelf-row { background:var(--bg-card); border:1px solid var(--border); border-radius:20px; margin-bottom:16px; overflow:hidden; }
+        .trophy-rail { display:flex; align-items:flex-end; justify-content:space-around; padding:14px 12px 6px; background:linear-gradient(180deg,var(--bg-secondary) 0%,var(--bg-card) 100%); border-bottom:3px solid #A0875A; gap:8px; flex-wrap:wrap; min-height:80px; }
+        .shelf-plank { width:100%; height:6px; background:linear-gradient(180deg,#C8975A 0%,#A0735A 100%); border-radius:0 0 4px 4px; box-shadow:0 4px 10px rgba(0,0,0,0.2); }
+
+        .trophy-item { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; flex:1; min-width:60px; max-width:80px; padding:4px; border-radius:12px; transition:transform 0.2s,background 0.2s; }
+        .trophy-item:hover { transform:translateY(-4px); background:rgba(255,255,255,0.08); }
+        .trophy-item:active { transform:scale(0.96); }
+        .trophy-icon { font-size:28px; line-height:1; filter:grayscale(1) opacity(0.4); transition:filter 0.4s; }
+        .trophy-item.unlocked .trophy-icon { filter:grayscale(0) opacity(1); animation:trophyGlow 0.6s ease-out; }
+        @keyframes trophyGlow {
+            0%   { transform:scale(1); filter:grayscale(0) brightness(2.5); }
+            50%  { transform:scale(1.25); }
+            100% { transform:scale(1); filter:grayscale(0) brightness(1); }
+        }
+        .trophy-name { font-size:9px; font-weight:600; color:var(--text-secondary); text-align:center; line-height:1.2; max-width:70px; word-break:break-word; }
+        .trophy-item.unlocked .trophy-name { color:var(--text-primary); }
+        .trophy-record { font-size:10px; font-weight:700; color:var(--primary); text-align:center; }
+
+        .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); backdrop-filter:blur(6px); z-index:500; align-items:flex-end; justify-content:center; }
+        .modal-overlay.open { display:flex; }
+        .modal-sheet { background:var(--bg-card); width:100%; max-width:500px; border-radius:28px 28px 0 0; padding:24px; animation:slideUp 0.3s ease; }
+        @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+        .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+        .modal-trophy-title { display:flex; align-items:center; gap:12px; }
+        .modal-trophy-icon { font-size:36px; }
+        .modal-trophy-name { font-size:18px; font-weight:700; }
+        .modal-trophy-sub { font-size:12px; color:var(--text-secondary); }
+        .modal-close { background:var(--bg-secondary); border:1px solid var(--border); width:32px; height:32px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .current-record-box { background:var(--primary-soft); border-radius:16px; padding:16px; text-align:center; margin-bottom:20px; }
+        .current-record-label { font-size:12px; color:var(--text-secondary); margin-bottom:4px; }
+        .current-record-value { font-size:32px; font-weight:800; color:var(--primary); }
+        .current-record-unit { font-size:14px; color:var(--text-secondary); }
+        .input-group { display:flex; gap:10px; align-items:center; margin-bottom:16px; }
+        .pr-input { flex:1; background:var(--bg-secondary); border:1.5px solid var(--border); border-radius:14px; padding:14px 16px; font-size:20px; font-weight:700; color:var(--text-primary); text-align:center; transition:border-color 0.2s; }
+        .pr-input:focus { outline:none; border-color:var(--primary); }
+        .unit-tag { background:var(--bg-secondary); border:1px solid var(--border); border-radius:12px; padding:10px 14px; font-size:14px; font-weight:600; color:var(--text-secondary); }
+        .btn-save { width:100%; background:var(--primary); border:none; padding:14px; border-radius:16px; color:white; font-size:16px; font-weight:700; cursor:pointer; transition:opacity 0.2s,transform 0.1s; }
+        .btn-save:hover { opacity:0.9; transform:translateY(-1px); }
+        .btn-save:active { transform:scale(0.98); }
+
+        .bottom-nav { position:fixed; bottom:0; left:0; right:0; max-width:500px; margin:0 auto; background:var(--bg-header); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 0 16px; z-index:100; }
+        .nav-item { display:flex; flex-direction:column; align-items:center; color:var(--text-muted); text-decoration:none; font-size:10px; gap:3px; min-width:56px; }
+        .nav-item i { font-size:20px; text-align:center; }
+        .nav-item.active { color:var(--primary); }
+
+        .toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); padding:12px 24px; border-radius:30px; color:white; z-index:1000; font-size:14px; font-weight:600; box-shadow:0 4px 20px rgba(0,0,0,0.25); animation:slideUpFade 2.5s forwards; white-space:nowrap; }
+        @keyframes slideUpFade {
+            0%   { opacity:0; transform:translateX(-50%) translateY(20px); }
+            10%  { opacity:1; transform:translateX(-50%) translateY(0); }
+            75%  { opacity:1; }
+            100% { opacity:0; transform:translateX(-50%) translateY(-10px); }
+        }
+    </style>
+    <!-- Mobile responsiveness fixes -->
+    <style>
+        html, body { width: 100% !important; overflow-x: hidden !important; }
+        .app-container { width: 100% !important; overflow-x: hidden !important; }
+        .bottom-nav { width: 100% !important; }
+    </style>
+
+</head>
+<body>
+<div class="app-container">
+    <div class="top-bar">
+        <div class="logo">
+            <button class="hamburger-menu" id="hamburgerBtn"><span></span><span></span><span></span></button>
+            <i class="fas fa-dumbbell"></i> AI FitCoach
+        </div>
+        <div>
+            <a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a>
+            <span id="userNameDisplay"></span>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-chart-line"></i> Menü</h3>
+            <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="sidebar-content">
+            <div class="sidebar-section-title" id="statsSectionTitle">
+                <i class="fas fa-chart-simple"></i> İstatistikler
+                <i class="fas fa-chevron-down" id="statsArrow"></i>
+            </div>
+            <div class="sidebar-submenu" id="statsSubmenu">
+                <div class="sidebar-item" onclick="window.location.href='stats-weight.html'"><i class="fas fa-weight-scale"></i><span>Kilo</span></div>
+                <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'"><i class="fas fa-percent"></i><span>Yağ</span></div>
+                <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'"><i class="fas fa-dumbbell"></i><span>Ağırlık</span></div>
+            </div>                <div class="sidebar-item" onclick="window.location.href='leaderboard.html'"><i class="fas fa-trophy"></i><span>Liderlik Tablosu</span></div>
+            <div class="sidebar-item active-page"><i class="fas fa-medal"></i><span>Rekorlar</span></div>
+            <div class="sidebar-item" onclick="window.location.href='stats-contact.html'"><i class="fas fa-envelope"></i><span>Bize Ulaşın</span></div>
+            <div class="sidebar-item" onclick="window.location.href='stats-about.html'"><i class="fas fa-info-circle"></i><span>Hakkımızda</span></div>
+        </div>
+        <div class="sidebar-footer">
+            <div class="sidebar-item" onclick="window.location.href='index.html'"><i class="fas fa-home"></i><span>Ana Sayfaya Dön</span></div>
+        </div>
+    </div>
+
+    <div class="page-header">
+        <h1>🏆 Kişisel Rekorlar</h1>
+    </div>
+
+    <div class="shelf-section" id="shelvesContainer"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-sheet">
+        <div class="modal-header">
+            <div class="modal-trophy-title">
+                <div class="modal-trophy-icon" id="modalIcon"></div>
+                <div>
+                    <div class="modal-trophy-name" id="modalName"></div>
+                    <div class="modal-trophy-sub">Kişisel Rekor Güncelle</div>
+                </div>
+            </div>
+            <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="current-record-box">
+            <div class="current-record-label">Mevcut Rekor</div>
+            <div class="current-record-value" id="modalCurrentValue">—</div>
+            <div class="current-record-unit" id="modalCurrentUnit"></div>
+        </div>
+        <div class="input-group">
+            <input type="number" class="pr-input" id="prInput" placeholder="0" min="0" step="0.5">
+            <div class="unit-tag" id="modalUnit">kg</div>
+        </div>
+        <button class="btn-save" onclick="savePR()">✓ Kaydet</button>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+    authDomain: "aifitcoach-13c0e.firebaseapp.com",
+    projectId: "aifitcoach-13c0e",
+    storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+    messagingSenderId: "919692419523",
+    appId: "1:919692419523:web:0e7568d68407d0c71e9d76"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const PR_CATEGORIES = [
+    { label:"Büyük Üç (Big 3)", exercises:[
+        { id:"squat",    name:"Squat",       icon:"🏋️", unit:"kg" },
+        { id:"bench",    name:"Bench Press", icon:"💪", unit:"kg" },
+        { id:"deadlift", name:"Deadlift",    icon:"⛓️", unit:"kg" },
+    ]},
+    { label:"Üst Vücut", exercises:[
+        { id:"ohp",    name:"Omuz Press",  icon:"🔱", unit:"kg" },
+        { id:"row",    name:"Barbell Row", icon:"🚣", unit:"kg" },
+        { id:"pullup", name:"Pull-Up",     icon:"🐒", unit:"tekrar" },
+        { id:"dip",    name:"Dip",         icon:"🤸", unit:"tekrar" },
+    ]},
+    { label:"Alt Vücut & Kardiyo", exercises:[
+        { id:"legpress", name:"Leg Press",    icon:"🦵", unit:"kg" },
+        { id:"rdl",      name:"Romanian DL",  icon:"🔩", unit:"kg" },
+        { id:"run5k",    name:"5 km Koşu",    icon:"🏃", unit:"dk:sn" },
+        { id:"plank",    name:"Plank",        icon:"🧘", unit:"sn" },
+    ]},
+];
+
+let prData = JSON.parse(localStorage.getItem('prWallData') || '{}');
+let activeExercise = null;
+let currentUserId = null;
+
+async function loadFromFirebase(uid) {
+    try {
+        const snap = await getDoc(doc(db, 'users', uid));
+        if (snap.exists() && snap.data().prWall) {
+            prData = snap.data().prWall;
+            localStorage.setItem('prWallData', JSON.stringify(prData));
+        }
+    } catch(e) { console.warn('PR yüklenemedi:', e.message); }
+    render();
+}
+
+async function saveToFirebase() {
+    localStorage.setItem('prWallData', JSON.stringify(prData));
+    if (!currentUserId) return;
+    try {
+        await setDoc(doc(db, 'users', currentUserId), { prWall: prData }, { merge: true });
+    } catch(e) { console.warn('PR kaydedilemedi (Firebase):', e.message); }
+}
+
+function render() {
+    const container = document.getElementById('shelvesContainer');
+    container.innerHTML = '';
+    PR_CATEGORIES.forEach(cat => {
+        const section = document.createElement('div');
+        section.innerHTML = `<div class="shelf-label">${cat.label}</div>`;
+        const shelf = document.createElement('div'); shelf.className = 'shelf-row';
+        const rail = document.createElement('div'); rail.className = 'trophy-rail';
+        cat.exercises.forEach(ex => {
+            const hasRecord = prData[ex.id] != null;
+            const item = document.createElement('div');
+            item.className = 'trophy-item' + (hasRecord ? ' unlocked' : '');
+            item.setAttribute('data-id', ex.id);
+            item.onclick = () => openModal(ex);
+            item.innerHTML = `
+                <div class="trophy-icon">${ex.icon}</div>
+                <div class="trophy-name">${ex.name}</div>
+                ${hasRecord
+                    ? `<div class="trophy-record">${prData[ex.id]} ${ex.unit}</div>`
+                    : `<div class="trophy-record" style="color:var(--text-muted);font-size:9px;">Ekle</div>`}
+            `;
+            rail.appendChild(item);
+        });
+        const plank = document.createElement('div'); plank.className = 'shelf-plank';
+        shelf.appendChild(rail); shelf.appendChild(plank);
+        section.appendChild(shelf); container.appendChild(section);
+    });
+}
+
+function openModal(ex) {
+    activeExercise = ex;
+    document.getElementById('modalIcon').textContent = ex.icon;
+    document.getElementById('modalName').textContent = ex.name;
+    document.getElementById('modalUnit').textContent = ex.unit;
+    const cur = prData[ex.id];
+    document.getElementById('modalCurrentValue').textContent = cur != null ? cur : '—';
+    document.getElementById('modalCurrentUnit').textContent = cur != null ? ex.unit : 'Henüz kayıt yok';
+    document.getElementById('prInput').value = cur != null ? cur : '';
+    document.getElementById('modalOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('prInput').focus(), 350);
+}
+
+window.closeModal = function() {
+    document.getElementById('modalOverlay').classList.remove('open');
+    activeExercise = null;
+};
+document.getElementById('modalOverlay').addEventListener('click', e => { if(e.target === document.getElementById('modalOverlay')) window.closeModal(); });
+
+window.savePR = async function() {
+    if (!activeExercise) return;
+    const val = parseFloat(document.getElementById('prInput').value);
+    if (isNaN(val) || val <= 0) { showToast('Geçerli bir değer girin!', '#f44336'); return; }
+
+    // activeExercise'i local'e kopyala — closeModal() null'lar bunu
+    const ex = activeExercise;
+    const old = prData[ex.id];
+    const isNew = old == null;
+    const isBetter = old != null && val > old;
+    prData[ex.id] = val;
+    await saveToFirebase();
+
+    window.closeModal();
+    render();
+
+    setTimeout(() => {
+        const el = document.querySelector(`.trophy-item[data-id="${ex.id}"]`);
+        if (el) { el.classList.remove('unlocked'); void el.offsetWidth; el.classList.add('unlocked'); }
+    }, 50);
+
+    if (isNew) showToast(`🏆 ${ex.name} rekoru eklendi! ${val} ${ex.unit}`, '#10b981');
+    else if (isBetter) showToast(`⚡ Yeni Rekor! ${ex.name}: ${val} ${ex.unit}`, '#f59e0b');
+    else showToast(`✓ ${ex.name} güncellendi`, '#6366f1');
+};
+
+function showToast(msg, color='#10b981') {
+    document.querySelectorAll('.toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'toast'; t.style.background = color; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+}
+
+// Sidebar
+const hamburgerBtn = document.getElementById('hamburgerBtn');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
+const sidebarClose = document.getElementById('sidebarClose');
+hamburgerBtn.addEventListener('click', () => { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); });
+sidebarClose.addEventListener('click', () => { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); });
+sidebarOverlay.addEventListener('click', () => { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); });
+document.getElementById('statsSectionTitle').addEventListener('click', () => {
+    document.getElementById('statsSubmenu').classList.toggle('open');
+    document.getElementById('statsArrow').classList.toggle('rotate');
+});
+
+// Auth
+onAuthStateChanged(auth, async user => {
+    const ns = document.getElementById('userNameDisplay');
+    const lb = document.getElementById('loginBtn');
+    if (user) {
+        currentUserId = user.uid;
+        const dn = localStorage.getItem('userDisplayName') || user.displayName || user.email.split('@')[0];
+        if (ns) { ns.textContent = '👤 ' + dn; ns.style.display = 'inline'; }
+        if (lb) lb.style.display = 'none';
+        await loadFromFirebase(user.uid);
+    } else {
+        currentUserId = null;
+        const storedUser = localStorage.getItem('currentUser');
+        if (storedUser) {
+            const ud = JSON.parse(storedUser);
+            const dn = localStorage.getItem('userDisplayName') || ud.name || (ud.email||'').split('@')[0];
+            if (ns) { ns.textContent = '👤 ' + dn; ns.style.display = 'inline'; }
+            if (lb) lb.style.display = 'none';
+        } else {
+            if (lb) lb.style.display = 'inline';
+        }
+        render();
+    }
+});
+</script>
+</body>
+</html>

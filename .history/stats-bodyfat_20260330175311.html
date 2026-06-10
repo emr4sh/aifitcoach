@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AI FitCoach - Vücut Yağ Oranı Takibi</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+   
+    </style>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Ek stiller */
+        .weight-input-card label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+        }
+        .weight-input-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .weight-input {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 14px 18px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .save-weight-btn {
+            background: var(--primary);
+            border: none;
+            padding: 14px 24px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 28px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        .filter-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .filter-btn {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 30px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 500;
+        }
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .stats-table th, .stats-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        .change-up {
+            color: #4caf50;
+        }
+        .change-down {
+            color: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="top-bar">
+            <div class="logo">
+                <button class="hamburger-menu" id="hamburgerBtn">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <i class="fas fa-dumbbell"></i> AI FitCoach
+            </div>
+            <div><a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a><span id="userNameDisplay"></span></div>
+        </div>
+        
+        <!-- Sidebar Menü (stats-weight.html ile aynı) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-chart-line"></i> Menü</h3>
+                <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="sidebar-content">
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title" id="statsSectionTitle">
+                        <i class="fas fa-chart-simple"></i> İstatistikler
+                        <i class="fas fa-chevron-down" id="statsArrow"></i>
+                    </div>
+                    <div class="sidebar-submenu" id="statsSubmenu">
+                        <div class="sidebar-item" onclick="window.location.href='stats-weight.html'">
+                            <i class="fas fa-weight-scale"></i>
+                            <span>Kilo</span>
+                        </div>
+                        <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'">
+                            <i class="fas fa-percent"></i>
+                            <span>Yağ</span>
+                        </div>
+                        <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'">
+                            <i class="fas fa-dumbbell"></i>
+                            <span>Ağırlık</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-page-container">
+            <!-- Ay Seçici -->
+            <div class="month-selector">
+                <button class="month-nav-btn" id="prevMonthBtn"><i class="fas fa-chevron-left"></i></button>
+                <div class="current-month" id="currentMonthDisplay"></div>
+                <button class="month-nav-btn" id="nextMonthBtn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            
+            <!-- Gün Seçici -->
+            <div class="days-selector" id="daysSelector"></div>
+            
+            <!-- Yağ Oranı Girişi -->
+            <div class="weight-input-card">
+                <label>Vücut yağ oranınızı girin (%)</label>
+                <div class="weight-input-group">
+                    <input type="number" id="bodyfatInput" class="weight-input" step="0.1" placeholder="Örn: 18.5">
+                    <button class="save-weight-btn" id="saveBodyfatBtn">Kaydet</button>
+                </div>
+            </div>
+            
+            <!-- Grafik -->
+            <div class="chart-card">
+                <h4>Vücut Yağ Oranı Değişim Grafiği</h4>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="daily">Günlük</button>
+                    <button class="filter-btn" data-filter="weekly">Haftalık</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="bodyfatChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Tablo -->
+            <div class="chart-card">
+                <h4>Vücut Yağ Oranı Değişim Listesi</h4>
+                <div style="overflow-x: auto;">
+                    <table class="stats-table" id="bodyfatTable">
+                        <thead>
+                            <tr><th>Tarih</th><th>Yağ Oranı (%)</th><th>Değişim</th></tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span>ANA SAYFA</span></a>
+            <a href="food.html" class="nav-item"><i class="fas fa-utensils"></i><span>KALORİ</span></a>
+            <a href="dashboard.html" class="nav-item"><i class="fas fa-calendar-alt"></i><span>ANTRENMAN</span></a>
+            <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span>GELİŞİM</span></a>
+            <a href="profile.html" class="nav-item"><i class="fas fa-user"></i><span>PROFİL</span></a>
+        </nav>
+    </div>
+
+    <script>
+        // Sidebar menü (stats-weight.html ile aynı)
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarClose = document.getElementById('sidebarClose');
+        
+        function openSidebar() {
+            sidebar.classList.add('open');
+            sidebarOverlay.classList.add('open');
+            hamburgerBtn.classList.add('open');
+        }
+        
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('open');
+            hamburgerBtn.classList.remove('open');
+        }
+        
+        if (hamburgerBtn) {
+            hamburgerBtn.addEventListener('click', openSidebar);
+            sidebarClose.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+        }
+        
+        const statsSectionTitle = document.getElementById('statsSectionTitle');
+        const statsSubmenu = document.getElementById('statsSubmenu');
+        const statsArrow = document.getElementById('statsArrow');
+        
+        if (statsSectionTitle) {
+            statsSectionTitle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                statsSubmenu.classList.toggle('open');
+                statsArrow.classList.toggle('rotate');
+            });
+        }
+        
+        // Yağ Oranı Verileri
+        let bodyfatData = [];
+        let currentDate = new Date();
+        let selectedDay = null;
+        let currentFilter = 'daily';
+        let chart = null;
+        
+        function formatDate(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+        
+        function formatDisplayDate(date) {
+            return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+        }
+        
+        function getDaysInMonth(year, month) {
+            return new Date(year, month + 1, 0).getDate();
+        }
+        
+        function loadData() {
+            const saved = localStorage.getItem('bodyfatData');
+            if (saved) {
+                bodyfatData = JSON.parse(saved);
+            }
+            updateUI();
+        }
+        
+        function saveData() {
+            localStorage.setItem('bodyfatData', JSON.stringify(bodyfatData));
+        }
+        
+        function getValueForDate(date) {
+            const dateStr = formatDate(date);
+            const entry = bodyfatData.find(w => w.date === dateStr);
+            return entry ? entry.value : null;
+        }
+        
+        function calculateDailyChanges(data) {
+            const changes = [];
+            for (let i = 0; i < data.length; i++) {
+                if (i === 0) {
+                    changes.push({ value: data[i].value, change: 0 });
+                } else {
+                    const change = data[i].value - data[i-1].value;
+                    changes.push({ value: data[i].value, change: change });
+                }
+            }
+            return changes;
+        }
+        
+        function groupWeekly(data) {
+            const weekly = [];
+            for (let i = 0; i < data.length; i += 7) {
+                const weekData = data.slice(i, i + 7);
+                if (weekData.length > 0) {
+                    const avgValue = weekData.reduce((sum, d) => sum + d.value, 0) / weekData.length;
+                    weekly.push({
+                        weekStart: weekData[0].date,
+                        weekEnd: weekData[weekData.length - 1].date,
+                        value: avgValue
+                    });
+                }
+            }
+            return weekly;
+        }
+        
+        function drawChart() {
+            const ctx = document.getElementById('bodyfatChart').getContext('2d');
+            const sortedData = [...bodyfatData].sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            let labels = [];
+            let values = [];
+            let changes = [];
+            
+            if (currentFilter === 'daily') {
+                labels = sortedData.map(d => {
+                    const date = new Date(d.date);
+                    return `${date.getDate()}/${date.getMonth() + 1}`;
+                });
+                values = sortedData.map(d => d.value);
+                changes = calculateDailyChanges(sortedData);
+            } else {
+                const weekly = groupWeekly(sortedData);
+                labels = weekly.map(w => `${w.weekStart.split('-').slice(1).join('/')} - ${w.weekEnd.split('-').slice(1).join('/')}`);
+                values = weekly.map(w => w.value);
+            }
+            
+            if (chart) chart.destroy();
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Vücut Yağ Oranı (%)',
+                        data: values,
+                        borderColor: '#ff4d4d',
+                        backgroundColor: 'rgba(255, 77, 77, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.raw} %` } }
+                    },
+                    scales: { y: { title: { display: true, text: 'Yağ Oranı (%)' } } }
+                }
+            });
+            
+            updateTable(sortedData, changes);
+        }
+        
+        function updateTable(sortedData, changes) {
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+            if (sortedData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Henüz veri yok</td></tr>';
+                return;
+            }
+            tbody.innerHTML = sortedData.map((item, i) => {
+                const change = changes[i]?.change || 0;
+                const changeClass = change > 0 ? 'change-up' : (change < 0 ? 'change-down' : '');
+                const changeSign = change > 0 ? `+${change.toFixed(1)}` : (change < 0 ? change.toFixed(1) : '0');
+                return `
+                    <tr>
+                        <td>${formatDisplayDate(new Date(item.date))}</td>
+                        <td>${item.value} %</td>
+                        <td class="${changeClass}">${changeSign} %</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function updateMonthDisplay() {
+            const monthNames = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+            document.getElementById('currentMonthDisplay').textContent = `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+            renderDays();
+        }
+        
+        function renderDays() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const daysInMonth = getDaysInMonth(year, month);
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysContainer = document.getElementById('daysSelector');
+            let daysHtml = '<div class="days-buttons">';
+            for (let i = 0; i < (firstDay === 0 ? 6 : firstDay - 1); i++) {
+                daysHtml += '<div class="day-btn" style="visibility: hidden;"></div>';
+            }
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const hasData = bodyfatData.some(d => d.date === formatDate(date));
+                const isSelected = selectedDay === day;
+                daysHtml += `<button class="day-btn ${hasData ? 'has-data' : ''} ${isSelected ? 'selected' : ''}" onclick="selectDay(${day})">${day}</button>`;
+            }
+            daysHtml += '</div>';
+            daysContainer.innerHTML = daysHtml;
+        }
+        
+        function selectDay(day) {
+            selectedDay = day;
+            renderDays();
+            const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+            const value = getValueForDate(date);
+            document.getElementById('bodyfatInput').value = value !== null ? value : '';
+        }
+        
+        function saveValue() {
+            const input = document.getElementById('bodyfatInput');
+            const value = parseFloat(input.value);
+            if (isNaN(value) || value <= 0 || value > 60) {
+                showToast('Geçerli bir yağ oranı girin (1-60%)', 'error');
+                return;
+            }
+            if (!selectedDay) {
+                showToast('Lütfen bir gün seçin', 'error');
+                return;
+            }
+            const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), selectedDay);
+            const dateStr = formatDate(date);
+            const existingIndex = bodyfatData.findIndex(d => d.date === dateStr);
+            if (existingIndex !== -1) {
+                bodyfatData[existingIndex].value = value;
+            } else {
+                bodyfatData.push({ date: dateStr, value: value });
+            }
+            saveData();
+            renderDays();
+            drawChart();
+            showToast('Yağ oranı kaydedildi!', 'success');
+        }
+        
+        function changeMonth(delta) {
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            selectedDay = null;
+            updateMonthDisplay();
+            document.getElementById('bodyfatInput').value = '';
+        }
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                drawChart();
+            });
+        });
+        
+        document.getElementById('prevMonthBtn').addEventListener('click', () => changeMonth(-1));
+        document.getElementById('nextMonthBtn').addEventListener('click', () => changeMonth(1));
+        document.getElementById('saveBodyfatBtn').addEventListener('click', saveValue);
+        document.getElementById('bodyfatInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') saveValue(); });
+        
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                nameSpan.textContent = `👤 ${userData.name || userData.email.split('@')[0]}`;
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateMonthDisplay();
+            updateUserName();
+            drawChart();
+        });
+    </script>
+</body>
+</html>

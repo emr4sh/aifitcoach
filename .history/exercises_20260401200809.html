@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Egzersizler</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        
+        const savedLang = localStorage.getItem('userLanguage') || 'tr';
+        document.documentElement.setAttribute('data-lang', savedLang);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            padding-bottom: 30px;
+        }
+
+        /* Top Bar - Sadece geri butonu ve başlık */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .back-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+        .back-btn:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+        }
+        .page-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        /* Egzersiz Listesi */
+        .exercises-list {
+            padding: 16px;
+        }
+        .exercise-card {
+            background: var(--bg-card);
+            border-radius: 18px;
+            padding: 14px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .exercise-card:hover {
+            transform: translateX(4px);
+            border-color: var(--primary);
+        }
+        .exercise-info {
+            flex: 1;
+        }
+        .exercise-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .exercise-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.3;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            width: 90%;
+            max-width: 360px;
+            border-radius: 24px;
+            overflow: hidden;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .modal-close {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .modal-body {
+            padding: 20px;
+        }
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            margin-bottom: 16px;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+        }
+        .modal-description {
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+        }
+        .tips-box {
+            background: var(--primary-soft);
+            padding: 12px;
+            border-radius: 16px;
+            margin-top: 12px;
+        }
+        .tips-box strong {
+            font-size: 12px;
+            color: var(--primary);
+        }
+        .tips-box p {
+            font-size: 12px;
+            margin-top: 4px;
+            color: var(--text-secondary);
+        }
+        
+        /* Loading Spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 13px;
+            animation: fadeOut 2s forwards;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Bar - Sadece geri butonu ve başlık -->
+        <div class="top-bar">
+            <button class="back-btn" id="backBtn"><i class="fas fa-arrow-left"></i></button>
+            <div class="page-title" id="pageTitle">Egzersizler</div>
+        </div>
+
+        <div class="exercises-list" id="exercisesList"></div>
+
+        <!-- Egzersiz Detay Modalı -->
+        <div id="exerciseModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalTitle"></h3>
+                    <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div id="modalVideo" class="video-container"></div>
+                    <div class="modal-description" id="modalDesc"></div>
+                    <div id="modalTips" class="tips-box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Dil verileri - Egzersiz açıklamaları için çeviri
+        const translations = {
+            tr: {
+                page_title: "Egzersizler",
+                tip_label: "💡 İpucu:",
+                loading: "Yükleniyor...",
+                no_exercises: "Egzersiz bulunamadı"
+            },
+            en: {
+                page_title: "Exercises",
+                tip_label: "💡 Tip:",
+                loading: "Loading...",
+                no_exercises: "No exercises found"
+            }
+        };
+        
+        // Egzersiz açıklamalarının İngilizce çevirileri
+        // Egzersiz açıklamalarının İngilizce çevirileri
+const exerciseTranslations = {
+    // Göğüs Egzersizleri
+    "Bench Press": { 
+        en: "Bench Press", 
+        desc_tr: "Sırt üstü yatay bankta yat. Barı göğüs hizasına indir, güçlü bir şekilde yukarı it.", 
+        desc_en: "Lie on a flat bench. Lower the bar to chest level, then push up powerfully with control." 
+    },
+    "Incline Dumbbell Press": { 
+        en: "Incline Dumbbell Press", 
+        desc_tr: "Eğimli bankta yat. Dambılları göğüs üst kısmına doğru it.", 
+        desc_en: "Lie on an incline bench. Press dumbbells upward toward upper chest." 
+    },
+    "Dumbbell Fly": { 
+        en: "Dumbbell Fly", 
+        desc_tr: "Düz bankta yat. Dambılları göğüs açarak yanlara doğru indir, göğüs kasını sık.", 
+        desc_en: "Lie on a flat bench. Lower dumbbells out to the sides with a slight bend in elbows, squeeze chest at the top." 
+    },
+    "Cable Crossover": { 
+        en: "Cable Crossover", 
+        desc_tr: "Kablo istasyonunda ayakta, kolları göğüs hizasında birleştir.", 
+        desc_en: "Stand at cable station, bring handles together at chest level with a slight forward lean." 
+    },
+    "Dips": { 
+        en: "Dips", 
+        desc_tr: "Paralel barlarda vücudu aşağı indir, göğüs kaslarını sık.", 
+        desc_en: "Lower your body on parallel bars, keep elbows close to body, push up and squeeze chest muscles." 
+    },
+    // Omuz Egzersizleri
+    "Shoulder Press": { 
+        en: "Shoulder Press", 
+        desc_tr: "Ayakta veya oturarak barı baş üstüne kaldır.", 
+        desc_en: "Press bar overhead while standing or seated, keep core tight." 
+    },
+    "Lateral Raise": { 
+        en: "Lateral Raise", 
+        desc_tr: "Dambılları yanlara doğru omuz hizasına kadar kaldır.", 
+        desc_en: "Raise dumbbells sideways to shoulder height with a slight bend in elbows." 
+    },
+    "Front Raise": { 
+        en: "Front Raise", 
+        desc_tr: "Dambılları öne doğru omuz hizasına kaldır.", 
+        desc_en: "Raise dumbbells forward to shoulder height with controlled movement." 
+    },
+    "Rear Delt Fly": { 
+        en: "Rear Delt Fly", 
+        desc_tr: "Eğilerek dambılları arkaya doğru aç.", 
+        desc_en: "Bend forward, open dumbbells out to the back, squeeze shoulder blades." 
+    },
+    // Biceps Egzersizleri
+    "Barbell Curl": { 
+        en: "Barbell Curl", 
+        desc_tr: "Ayakta barı omuz genişliğinde tut, yukarı kıvır.", 
+        desc_en: "Stand holding barbell shoulder-width, curl upward without swinging." 
+    },
+    "Dumbbell Curl": { 
+        en: "Dumbbell Curl", 
+        desc_tr: "Dambılları yanlardan yukarı kıvır.", 
+        desc_en: "Curl dumbbells upward from sides, squeeze biceps at the top." 
+    },
+    "Hammer Curl": { 
+        en: "Hammer Curl", 
+        desc_tr: "Dambılları avuç içleri birbirine bakacak şekilde kaldır.", 
+        desc_en: "Raise dumbbells with palms facing each other throughout the movement." 
+    },
+    "Concentration Curl": { 
+        en: "Concentration Curl", 
+        desc_tr: "Oturarak dirseği bacak içine dayayıp dambılı kaldır.", 
+        desc_en: "Sit with elbow resting on inner thigh, curl dumbbell toward shoulder." 
+    },
+    // Triceps Egzersizleri
+    "Tricep Pushdown": { 
+        en: "Tricep Pushdown", 
+        desc_tr: "Kablo istasyonunda ipi aşağı doğru it.", 
+        desc_en: "Push rope down at cable station, keep elbows close to body." 
+    },
+    "Skull Crusher": { 
+        en: "Skull Crusher", 
+        desc_tr: "Sırt üstü yat, dambılı baş üstünden alnına doğru indir.", 
+        desc_en: "Lie on back, lower dumbbell from overhead toward forehead, extend back up." 
+    },
+    "Overhead Extension": { 
+        en: "Overhead Extension", 
+        desc_tr: "Oturarak dambılı baş üstünde iki elle kaldır.", 
+        desc_en: "Seated, lift dumbbell overhead with both hands, lower behind head." 
+    },
+    // Sırt Egzersizleri
+    "Lat Pulldown": { 
+        en: "Lat Pulldown", 
+        desc_tr: "Kablo makinesinde barı göğüs hizasına çek.", 
+        desc_en: "Pull bar down to chest level, squeeze shoulder blades together." 
+    },
+    "Barbell Row": { 
+        en: "Barbell Row", 
+        desc_tr: "Belden öne eğil, barı karnına doğru çek.", 
+        desc_en: "Bend forward, pull bar toward abdomen, keep back straight." 
+    },
+    "Pull Up": { 
+        en: "Pull Up", 
+        desc_tr: "Bara asıl, vücudu yukarı çek.", 
+        desc_en: "Hang on bar, pull body upward until chin clears the bar." 
+    },
+    "Deadlift": { 
+        en: "Deadlift", 
+        desc_tr: "Yerden barı kaldır, kalça ve sırtla it.", 
+        desc_en: "Lift bar from floor, push with hips and keep back straight." 
+    },
+    // Karın Egzersizleri
+    "Crunch": { 
+        en: "Crunch", 
+        desc_tr: "Sırt üstü yat, dizler bükük. Omuzlarını yerden kaldır.", 
+        desc_en: "Lie on back, knees bent. Lift shoulders off floor, crunch abs." 
+    },
+    "Leg Raise": { 
+        en: "Leg Raise", 
+        desc_tr: "Sırt üstü yat, bacaklarını düz kaldır ve yavaş indir.", 
+        desc_en: "Lie on back, lift legs straight up and lower slowly with control." 
+    },
+    "Plank": { 
+        en: "Plank", 
+        desc_tr: "Dirsekler ve ayak parmakların üzerinde dur, vücut düz bir çizgi olsun.", 
+        desc_en: "Hold on elbows and toes, body in straight line, engage core." 
+    },
+    "Russian Twist": { 
+        en: "Russian Twist", 
+        desc_tr: "Oturarak vücudu sağa sola çevir.", 
+        desc_en: "Seated, twist body side to side, keep feet off ground." 
+    },
+    // Bacak Egzersizleri
+    "Squat": { 
+        en: "Squat", 
+        desc_tr: "Ayakta omuz genişliğinde açıl, kalçanı arkaya vererek çömel.", 
+        desc_en: "Stand feet shoulder-width, squat pushing hips back, keep chest up." 
+    },
+    "Lunge": { 
+        en: "Lunge", 
+        desc_tr: "Bir adım öne at, arka diz yere yakın, ön diz 90 derece.", 
+        desc_en: "Step forward, back knee near ground, front knee at 90 degrees." 
+    },
+    "Leg Press": { 
+        en: "Leg Press", 
+        desc_tr: "Leg press makinesinde platformu iterek bacakları çalıştır.", 
+        desc_en: "Push platform on leg press machine, keep lower back pressed against seat." 
+    },
+    "Romanian Deadlift": { 
+        en: "Romanian Deadlift", 
+        desc_tr: "Hafif diz kırık, barı yere değdirmeden indir.", 
+        desc_en: "Slight bend in knees, lower bar without touching ground, feel hamstring stretch." 
+    }
+};
+        
+        let currentLanguage = 'tr';
+        let currentUserId = null;
+        let exercisesData = null;
+        let currentExercises = [];
+        let selectedPart = 'chest';
+        
+        // Firebase'den dil yükle
+        async function loadLanguageFromFirebase(userId) {
+            if (userId) {
+                try {
+                    const userRef = doc(db, 'users', userId);
+                    const userDoc = await getDoc(userRef);
+                    if (userDoc.exists()) {
+                        const lang = userDoc.data().language;
+                        if (lang && (lang === 'tr' || lang === 'en')) {
+                            currentLanguage = lang;
+                            localStorage.setItem('userLanguage', lang);
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Dil yüklenemedi:', error);
+                }
+            }
+            const savedLang = localStorage.getItem('userLanguage');
+            if (savedLang === 'tr' || savedLang === 'en') {
+                currentLanguage = savedLang;
+            } else {
+                currentLanguage = 'tr';
+            }
+        }
+        
+        // Tüm metinleri güncelle
+        function applyLanguage() {
+            document.documentElement.setAttribute('data-lang', currentLanguage);
+            
+            // Sayfa başlığını güncelle
+            document.getElementById('pageTitle').textContent = translations[currentLanguage].page_title;
+            
+            // Egzersizleri yeniden göster (açıklamaları çevrilmiş)
+            if (currentExercises.length > 0) {
+                renderExercises();
+            }
+        }
+        
+        // Egzersiz açıklamasını dile göre döndür
+        function getExerciseDescription(exerciseName, originalDesc) {
+            const translation = exerciseTranslations[exerciseName];
+            if (translation) {
+                if (currentLanguage === 'en') {
+                    return translation.desc_en || originalDesc;
+                }
+                return translation.desc_tr || originalDesc;
+            }
+            return originalDesc;
+        }
+        
+        // Egzersiz adını dile göre döndür (bazı egzersiz adları değişebilir)
+        function getExerciseName(exerciseName) {
+            const translation = exerciseTranslations[exerciseName];
+            if (translation && currentLanguage === 'en') {
+                return translation.en || exerciseName;
+            }
+            return exerciseName;
+        }
+        
+        // Egzersizleri göster
+        function renderExercises() {
+            const container = document.getElementById('exercisesList');
+            if (!container) return;
+            
+            if (!currentExercises || currentExercises.length === 0) {
+                container.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-secondary);">${translations[currentLanguage].no_exercises}</div>`;
+                return;
+            }
+            
+            container.innerHTML = currentExercises.map(ex => {
+                const displayName = getExerciseName(ex.name);
+                const displayDesc = getExerciseDescription(ex.name, ex.description);
+                const shortDesc = displayDesc.length > 60 ? displayDesc.substring(0, 57) + '...' : displayDesc;
+                return `
+                    <div class="exercise-card" onclick="showExerciseDetail(${ex.id})">
+                        <div class="exercise-info">
+                            <div class="exercise-name">${displayName}</div>
+                            <div class="exercise-desc">${shortDesc}</div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="color: var(--text-muted);"></i>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Egzersiz detayını göster
+        window.showExerciseDetail = function(id) {
+            const ex = currentExercises.find(e => e.id === id);
+            if (!ex) return;
+            
+            const displayName = getExerciseName(ex.name);
+            const displayDesc = getExerciseDescription(ex.name, ex.description);
+            
+            document.getElementById('modalTitle').textContent = displayName;
+            document.getElementById('modalDesc').textContent = displayDesc;
+            
+            let videoUrl = ex.videoUrl;
+            if (videoUrl.includes('youtube.com/watch')) {
+                videoUrl = videoUrl.replace('watch?v=', 'embed/');
+            }
+            if (videoUrl.includes('youtu.be/')) {
+                const vid = videoUrl.split('youtu.be/')[1].split('?')[0];
+                videoUrl = `https://www.youtube.com/embed/${vid}`;
+            }
+            
+            document.getElementById('modalVideo').innerHTML = `<iframe src="${videoUrl}" frameborder="0" allowfullscreen></iframe>`;
+            
+            if (ex.tips) {
+                document.getElementById('modalTips').innerHTML = `<strong>${translations[currentLanguage].tip_label}</strong><p>${ex.tips}</p>`;
+            } else {
+                document.getElementById('modalTips').innerHTML = '';
+            }
+            
+            document.getElementById('exerciseModal').style.display = 'flex';
+        };
+        
+        function closeModal() {
+            document.getElementById('exerciseModal').style.display = 'none';
+        }
+        
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                const displayName = localStorage.getItem('userDisplayName') || userData.name || userData.email?.split('@')[0] || '';
+                nameSpan.textContent = `👤 ${displayName}`;
+            }
+        }
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        // Geri butonu
+        document.getElementById('backBtn').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+        
+        // Egzersiz verilerini yükle
+        async function loadExercisesData() {
+            try {
+                const response = await fetch('exercises.json');
+                exercisesData = await response.json();
+                
+                // URL'den seçilen bölgeyi al
+                const urlParams = new URLSearchParams(window.location.search);
+                const part = urlParams.get('part');
+                if (part && exercisesData[part]) {
+                    selectedPart = part;
+                    currentExercises = exercisesData[part].exercises;
+                } else {
+                    selectedPart = 'chest';
+                    currentExercises = exercisesData.chest?.exercises || [];
+                }
+                
+                applyLanguage();
+            } catch (error) {
+                console.error('Egzersizler yüklenemedi:', error);
+                document.getElementById('exercisesList').innerHTML = `<div style="text-align:center;padding:40px;">${currentLanguage === 'tr' ? 'Yüklenemedi' : 'Failed to load'}</div>`;
+            }
+        }
+        
+        // Kullanıcı durumunu dinle
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                localStorage.setItem('currentUser', JSON.stringify({
+                    uid: user.uid,
+                    email: user.email,
+                    name: user.displayName || user.email.split('@')[0]
+                }));
+                await loadLanguageFromFirebase(user.uid);
+                updateUserName();
+                await loadExercisesData();
+            } else {
+                currentUserId = null;
+                await loadLanguageFromFirebase(null);
+                updateUserName();
+                await loadExercisesData();
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            const storedUser = localStorage.getItem('currentUser');
+            if (storedUser) {
+                const userData = JSON.parse(storedUser);
+                currentUserId = userData.uid;
+                await loadLanguageFromFirebase(currentUserId);
+            } else {
+                await loadLanguageFromFirebase(null);
+            }
+            updateUserName();
+            await loadExercisesData();
+        });
+        
+        window.closeModal = closeModal;
+    </script>
+</body>
+</html>

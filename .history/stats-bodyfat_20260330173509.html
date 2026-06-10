@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AI FitCoach - Vücut Yağ Oranı Takibi</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .stats-menu-container {
+            position: relative;
+            display: inline-block;
+        }
+        .stats-menu-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 30px;
+            transition: all 0.2s;
+        }
+        .stats-menu-btn:hover {
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .stats-menu-btn i {
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+        .stats-menu-btn i.rotate {
+            transform: rotate(180deg);
+        }
+        .stats-dropdown {
+            position: absolute;
+            top: 45px;
+            left: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            min-width: 180px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        .stats-dropdown.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .stats-dropdown-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+            border-radius: 16px;
+            margin: 4px 8px;
+        }
+        .stats-dropdown-item:hover {
+            background: var(--primary-soft);
+        }
+        .stats-dropdown-item i {
+            width: 24px;
+            color: var(--primary);
+        }
+        .stats-dropdown-item span {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 18px;
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            gap: 4px;
+        }
+        .nav-item i {
+            font-size: 20px;
+        }
+        .nav-item.active {
+            color: var(--primary);
+        }
+        .btn-link {
+            background: var(--primary-soft);
+            color: var(--primary);
+            padding: 8px 16px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 14px;
+            animation: fadeOut 2s forwards;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        
+                    </div>
+                </div>
+                <i class="fas fa-dumbbell"></i> AI FitCoach
+            </div>
+            <div><a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a><span id="userNameDisplay"></span></div>
+        </div>
+        
+        <div class="stats-page-container">
+            <div class="stats-page-card">
+                <div class="stats-page-title">Vücut Yağ Oranı Takibi</div>
+                <div class="stats-page-subtitle">Vücut yağ oranınızı kaydedin ve ilerlemenizi takip edin</div>
+                
+                <div class="stats-current-value" id="currentValueCard">
+                    <div class="label">Güncel Vücut Yağ Oranı</div>
+                    <div class="value" id="currentBodyfat">-- %</div>
+                </div>
+                
+                <div class="stats-input-group">
+                    <label>Yeni Vücut Yağ Oranı (%)</label>
+                    <input type="number" id="bodyfatInput" class="stats-number-input" step="0.1" placeholder="Örn: 18.5">
+                </div>
+                
+                <button class="stats-save-button" id="saveBodyfatBtn">Kaydet</button>
+                
+                <div class="stats-history">
+                    <h4>Geçmiş Kayıtlar</h4>
+                    <div id="historyList" class="history-list"></div>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span>ANA SAYFA</span></a>
+            <a href="food.html" class="nav-item"><i class="fas fa-utensils"></i><span>KALORİ</span></a>
+            <a href="dashboard.html" class="nav-item"><i class="fas fa-calendar-alt"></i><span>ANTRENMAN</span></a>
+            <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span>GELİŞİM</span></a>
+            <a href="profile.html" class="nav-item"><i class="fas fa-user"></i><span>PROFİL</span></a>
+        </nav>
+    </div>
+
+    <script>
+        // İstatistik menüsü aç/kapa
+        const statsMenuBtn = document.getElementById('statsMenuBtn');
+        const statsDropdown = document.getElementById('statsDropdown');
+        const menuArrow = document.getElementById('menuArrow');
+        
+        if (statsMenuBtn && statsDropdown) {
+            statsMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                statsDropdown.classList.toggle('show');
+                if (menuArrow) menuArrow.classList.toggle('rotate');
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!statsMenuBtn.contains(e.target) && !statsDropdown.contains(e.target)) {
+                    statsDropdown.classList.remove('show');
+                    if (menuArrow) menuArrow.classList.remove('rotate');
+                }
+            });
+        }
+        
+        let bodyfatData = [];
+        
+        function loadData() {
+            const saved = localStorage.getItem('bodyfatData');
+            if (saved) {
+                bodyfatData = JSON.parse(saved);
+            }
+            renderHistory();
+            updateCurrentValue();
+        }
+        
+        function saveData() {
+            localStorage.setItem('bodyfatData', JSON.stringify(bodyfatData));
+            renderHistory();
+            updateCurrentValue();
+        }
+        
+        function updateCurrentValue() {
+            const currentValueCard = document.getElementById('currentBodyfat');
+            if (bodyfatData.length > 0) {
+                const latest = bodyfatData[bodyfatData.length - 1];
+                currentValueCard.textContent = latest.value + ' %';
+            } else {
+                currentValueCard.textContent = '-- %';
+            }
+        }
+        
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            if (bodyfatData.length === 0) {
+                historyList.innerHTML = '<div class="empty-history">Henüz kayıt yok</div>';
+                return;
+            }
+            
+            const reversed = [...bodyfatData].reverse();
+            historyList.innerHTML = reversed.map(item => `
+                <div class="history-item">
+                    <span class="history-date">${item.date}</span>
+                    <span class="history-value">${item.value} <span class="history-unit">%</span></span>
+                </div>
+            `).join('');
+        }
+        
+        function saveBodyfat() {
+            const input = document.getElementById('bodyfatInput');
+            const value = parseFloat(input.value);
+            
+            if (isNaN(value) || value <= 0 || value > 60) {
+                showToast('Geçerli bir vücut yağ oranı girin (1-60%)', 'error');
+                return;
+            }
+            
+            const newEntry = {
+                date: new Date().toLocaleDateString('tr-TR'),
+                value: value
+            };
+            
+            bodyfatData.push(newEntry);
+            saveData();
+            input.value = '';
+            showToast('Vücut yağ oranı kaydedildi!', 'success');
+        }
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                nameSpan.textContent = `👤 ${userData.name || userData.email.split('@')[0]}`;
+            }
+        }
+        
+        document.getElementById('saveBodyfatBtn').addEventListener('click', saveBodyfat);
+        document.getElementById('bodyfatInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') saveBodyfat();
+        });
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateUserName();
+        });
+    </script>
+</body>
+</html>

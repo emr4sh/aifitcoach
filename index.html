@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Ana Sayfa</title>
+
+    <link rel="icon" href="data:,">
+
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+
+        const savedLang = localStorage.getItem('userLanguage') || 'tr';
+        document.documentElement.setAttribute('data-lang', savedLang);
+
+        // Onboarding kontrolü - İlk giren kullanıcıysa direkt onboarding'e at (Flaşsız)
+        if (localStorage.getItem('onboardingCompleted') !== 'true') {
+            window.location.replace('onboarding.html');
+        }
+
+        // ========== FLAŞ ÖNLEME İÇİN TÜM ÇEVİRİLERİ HEMEN UYGULA ==========
+        (function () {
+            const lang = savedLang === 'en' ? 'en' : 'tr';
+
+            // Ay isimleri
+            const monthNames = lang === 'tr'
+                ? ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+                : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            // Bugünün tarihi
+            const today = new Date();
+            const formattedDate = `${today.getDate()} ${monthNames[today.getMonth()]} ${today.getFullYear()}`;
+
+            // CSS gizleme - sayfa yüklenirken içerik gizli, JS hazır olunca göster
+            const style = document.createElement('style');
+            style.textContent = '.app-container { opacity: 0; } .app-container.ready { opacity: 1; transition: opacity 0.1s; }';
+            document.head.appendChild(style);
+
+            // DOM yüklendiğinde hemen çalışacak fonksiyon
+            const init = function () {
+                // Tarih
+                const dateDisplay = document.getElementById('dateDisplay');
+                if (dateDisplay) dateDisplay.textContent = formattedDate;
+
+                // Sidebar başlık
+                const sidebarTitle = document.querySelector('.sidebar-header h3');
+                if (sidebarTitle) sidebarTitle.innerHTML = `<i class="fas fa-chart-line"></i> ${lang === 'tr' ? 'Menü' : 'Menu'}`;
+
+                // İstatistikler başlığı
+                const statsTitle = document.getElementById('statsSectionTitle');
+                if (statsTitle) {
+                    statsTitle.innerHTML = `<i class="fas fa-chart-simple"></i><span>${lang === 'tr' ? 'İstatistikler' : 'Statistics'}</span><i class="fas fa-chevron-down" id="statsArrow"></i>`;
+                }
+
+                // İstatistikler alt menü
+                const statsItems = document.querySelectorAll('#statsSubmenu .sidebar-item span');
+                if (statsItems[0]) statsItems[0].textContent = lang === 'tr' ? 'Kilo' : 'Weight';
+                if (statsItems[1]) statsItems[1].textContent = lang === 'tr' ? 'Yağ' : 'Body Fat';
+                if (statsItems[2]) statsItems[2].textContent = lang === 'tr' ? 'Ağırlık' : 'Strength';
+
+                // Liderlik Tablosu
+                const leaderboardItem = document.querySelector('.sidebar-item[onclick*="leaderboard.html"] span');
+                if (leaderboardItem) leaderboardItem.textContent = lang === 'tr' ? 'Liderlik Tablosu' : 'Leaderboard';
+
+                // Bize Ulaşın
+                const contactItem = document.querySelector('.sidebar-item[onclick*="stats-contact.html"] span');
+                if (contactItem) contactItem.textContent = lang === 'tr' ? 'Bize Ulaşın' : 'Contact Us';
+
+                // Hakkımızda
+                const aboutItems = document.querySelectorAll('.sidebar-item');
+                for (let i = 0; i < aboutItems.length; i++) {
+                    const span = aboutItems[i].querySelector('span');
+                    if (span && (span.textContent === 'Hakkımızda' || span.textContent === 'About Us' || span.textContent === 'Hakkımızda' || (i === 5 && aboutItems[i].innerHTML.includes('info-circle')))) {
+                        span.textContent = lang === 'tr' ? 'Hakkımızda' : 'About Us';
+                        break;
+                    }
+                }
+
+                // Page header
+                const pageH1 = document.querySelector('.page-header h1');
+                if (pageH1) pageH1.textContent = lang === 'tr' ? 'Ana Sayfa' : 'Home';
+
+                const pageP = document.querySelector('.page-header p');
+                if (pageP) pageP.textContent = lang === 'tr' ? 'Günlük aktivitelerini takip et' : 'Track your daily activities';
+
+                // Water card
+                const waterHeaderSpan = document.querySelector('.water-header h3 span');
+                if (waterHeaderSpan) waterHeaderSpan.textContent = lang === 'tr' ? 'Günlük Su Hedefi' : 'Daily Water Goal';
+
+                const editGoalBtn = document.querySelector('.edit-goal-btn');
+                if (editGoalBtn) editGoalBtn.textContent = lang === 'tr' ? 'Düzenle' : 'Edit';
+
+                // Body parts title
+                const bodyPartsTitle = document.querySelector('.section-title h3');
+                if (bodyPartsTitle) bodyPartsTitle.textContent = lang === 'tr' ? 'Vücut Bölgeleri' : 'Body Parts';
+
+
+                // Modal
+                const modalH3 = document.querySelector('#waterGoalModal .modal-header h3');
+                if (modalH3) modalH3.textContent = lang === 'tr' ? 'Su Hedefini Düzenle' : 'Edit Water Goal';
+
+                const cancelBtn = document.querySelector('#cancelWaterGoalBtn');
+                if (cancelBtn) cancelBtn.textContent = lang === 'tr' ? 'İptal' : 'Cancel';
+
+                const saveBtn = document.querySelector('#saveWaterGoalBtn');
+                if (saveBtn) saveBtn.textContent = lang === 'tr' ? 'Kaydet' : 'Save';
+
+                // Bottom nav
+                const navItems = document.querySelectorAll('.bottom-nav .nav-item span');
+                if (navItems[0]) navItems[0].textContent = lang === 'tr' ? 'ANA SAYFA' : 'HOME';
+                if (navItems[1]) navItems[1].textContent = lang === 'tr' ? 'KALORİ' : 'CALORIE';
+                if (navItems[2]) navItems[2].textContent = lang === 'tr' ? 'ANTRENMAN' : 'WORKOUT';
+                if (navItems[3]) navItems[3].textContent = lang === 'tr' ? 'GELİŞİM' : 'PROGRESS';
+                if (navItems[4]) navItems[4].textContent = lang === 'tr' ? 'PROFİL' : 'PROFILE';
+
+                // Water unit
+                const waterGoalDisplay = document.getElementById('waterGoalDisplay');
+                if (waterGoalDisplay) {
+                    const goalValue = waterGoalDisplay.textContent.replace(/[^0-9]/g, '');
+                    if (goalValue) waterGoalDisplay.textContent = `${goalValue} ${lang === 'tr' ? 'ml' : 'ml'}`;
+                }
+
+                const waterConsumedSpan = document.getElementById('waterConsumed');
+                if (waterConsumedSpan) {
+                    const consumedValue = waterConsumedSpan.textContent.replace(/[^0-9]/g, '');
+                    if (consumedValue) waterConsumedSpan.textContent = `${consumedValue} ${lang === 'tr' ? 'ml' : 'ml'}`;
+                }
+
+                const waterRemainingSpan = document.getElementById('waterRemaining');
+                if (waterRemainingSpan) {
+                    const remainingValue = waterRemainingSpan.textContent.replace(/[^0-9]/g, '');
+                    if (remainingValue) waterRemainingSpan.textContent = `${remainingValue} ${lang === 'tr' ? 'ml' : 'ml'}`;
+                }
+
+                // Buton title'ları
+                const addWaterBtn = document.getElementById('addWaterBtn');
+                if (addWaterBtn) addWaterBtn.title = lang === 'tr' ? 'Ekle' : 'Add';
+
+                const subtractWaterBtn = document.getElementById('subtractWaterBtn');
+                if (subtractWaterBtn) subtractWaterBtn.title = lang === 'tr' ? 'Çıkar' : 'Remove';
+
+                // Vücut bölgelerini hemen yükle
+                fetch('exercises.json')
+                    .then(r => r.json())
+                    .then(data => {
+                        const parts = [
+                            { key: 'chest', name: lang === 'tr' ? 'Göğüs' : 'Chest' },
+                            { key: 'shoulders', name: lang === 'tr' ? 'Omuz' : 'Shoulders' },
+                            { key: 'biceps', name: 'Biceps' },
+                            { key: 'triceps', name: 'Triceps' },
+                            { key: 'forearm', name: lang === 'tr' ? 'Ön Kol' : 'Forearm' },
+                            { key: 'back', name: lang === 'tr' ? 'Sırt' : 'Back' },
+                            { key: 'abs', name: lang === 'tr' ? 'Karın' : 'Abs' },
+                            { key: 'legs', name: lang === 'tr' ? 'Bacak' : 'Legs' }
+                        ];
+                        const grid = document.getElementById('bodyPartsGrid');
+                        if (grid) {
+                            grid.innerHTML = parts.map(p => `
+                                <div class="body-part-card" onclick="window.location.href='exercises.html?part=${p.key}'">
+                                    <div class="part-icon"><img src="assets/images/${p.key}.png" alt="${p.name}"></div>
+                                    <div><strong>${p.name}</strong><div>${data[p.key]?.exercises?.length || 0} ${lang === 'tr' ? 'EGZERSİZ' : 'EXERCISES'}</div></div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                            `).join('');
+                        }
+                    })
+                    .catch(error => console.error('Egzersiz verileri yüklenemedi:', error));
+
+                // Sayfayı göster
+                const container = document.querySelector('.app-container');
+                if (container) container.classList.add('ready');
+            };
+
+            // DOM yüklendiğinde çalıştır
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            padding-bottom: 70px;
+            opacity: 0;
+        }
+
+        .app-container.ready {
+            opacity: 1;
+            transition: opacity 0.15s ease;
+        }
+
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hamburger-menu {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 30px;
+        }
+
+        .hamburger-menu span {
+            width: 18px;
+            height: 2px;
+            background: var(--text-primary);
+            border-radius: 2px;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            z-index: 1000;
+            transition: left 0.3s ease;
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .sidebar-close {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-content {
+            padding: 16px;
+            padding-bottom: 20px;
+        }
+
+        .sidebar-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .sidebar-section-title i:first-child {
+            font-size: 14px;
+            color: var(--primary);
+        }
+
+        .sidebar-section-title i:last-child {
+            font-size: 12px;
+            transition: transform 0.2s;
+            margin-left: auto;
+        }
+
+        .sidebar-section-title i.rotate {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding-left: 28px;
+        }
+
+        .sidebar-submenu.open {
+            max-height: 200px;
+        }
+
+        .sidebar-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-radius: 16px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .sidebar-item:hover {
+            background: var(--primary-soft);
+        }
+
+        .sidebar-item i {
+            width: 24px;
+            color: var(--primary);
+            font-size: 16px;
+        }
+
+        .page-header {
+            padding: 16px 20px;
+        }
+
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .page-header p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+
+
+        .section-title {
+            padding: 0 16px;
+            margin: 20px 0 12px 0;
+        }
+
+        .section-title h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .body-parts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            padding: 0 16px;
+            margin-bottom: 20px;
+        }
+        @media screen and (max-width: 360px) {
+            .body-parts-grid { gap: 8px; padding: 0 10px; }
+            .body-part-card { padding: 10px 8px; gap: 8px; }
+            .part-icon { width: 40px; height: 40px; }
+            .body-part-card div strong { font-size: 12px; }
+        }
+
+        .body-part-card {
+            background: var(--bg-card);
+            border-radius: 18px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        .body-part-card:hover {
+            transform: translateY(-1px);
+            border-color: var(--primary);
+        }
+
+        .part-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--primary-soft);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .part-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 14px;
+        }
+
+        .body-part-card div strong {
+            font-size: 13px;
+        }
+
+        .body-part-card div div {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            width: 90%;
+            max-width: 320px;
+            border-radius: 24px;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .input-field {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            padding: 10px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 30px;
+            cursor: pointer;
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 16px;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            gap: 3px;
+            min-width: 56px;
+            transition: none;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-item span {
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        .btn-link {
+            background: var(--primary-soft);
+            color: var(--primary);
+            padding: 6px 12px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 13px;
+            animation: fadeOut 2s forwards;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+            }
+
+            70% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+
+        .body-part-card i.fa-chevron-right {
+            margin-left: auto;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Daily Challenge Card */
+        .challenge-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 24px;
+            margin: 12px 16px;
+            padding: 18px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .challenge-card::before {
+            content: '';
+            position: absolute;
+            top: -30px;
+            right: -30px;
+            width: 100px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        .challenge-card::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: -20px;
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 50%;
+        }
+
+        .challenge-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            backdrop-filter: blur(4px);
+        }
+
+        .challenge-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .challenge-desc {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .challenge-action {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .challenge-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .challenge-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .challenge-btn.done {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+
+        .challenge-xp {
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Quick Timer */
+        .timer-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            margin: 12px 16px;
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .timer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .timer-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .timer-header h3 i {
+            color: var(--primary);
+        }
+
+        .timer-presets {
+            display: flex;
+            gap: 6px;
+        }
+
+        .timer-preset-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .timer-preset-btn:hover,
+        .timer-preset-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .timer-display {
+            text-align: center;
+            margin: 16px 0;
+        }
+
+        .timer-display .time {
+            font-size: 48px;
+            font-weight: 800;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+
+        .timer-display .label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .timer-controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .timer-ctrl-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .timer-ctrl-btn.play {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(255, 77, 77, 0.3);
+        }
+
+        .timer-ctrl-btn.reset {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .timer-ctrl-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Confetti */
+        .confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            animation: confettiFall 3s ease-in forwards;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* XP Level bar */
+        .xp-bar-container {
+            margin: 0 16px 12px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .xp-level {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .xp-progress {
+            flex: 1;
+        }
+
+        .xp-progress-bar {
+            background: var(--border);
+            border-radius: 20px;
+            height: 6px;
+            overflow: hidden;
+        }
+
+        .xp-progress-fill {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.5s ease;
+        }
+
+        .xp-text {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        /* ====== ACTIVITY RINGS ====== */
+        .activity-rings-card {
+            margin: 0 16px 12px;
+            background: var(--bg-card);
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        @media screen and (max-width: 380px) {
+            .activity-rings-card { padding: 12px 10px; gap: 10px; }
+            .rings-container { width: 110px; height: 110px; }
+            .ring-stat-value { font-size: 11px; }
+        }
+        .rings-container {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            flex-shrink: 0;
+        }
+        .rings-container svg {
+            transform: rotate(-90deg);
+        }
+        .ring-track {
+            fill: none;
+            stroke-linecap: round;
+        }
+        .ring-fill {
+            fill: none;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .ring-center-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        .ring-center-icon i {
+            font-size: 18px;
+            color: var(--primary);
+        }
+        .ring-center-icon span {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .rings-legend {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .ring-stat {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .ring-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .ring-stat-info {
+            flex: 1;
+        }
+        .ring-stat-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            line-height: 1;
+        }
+        .ring-stat-value {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+        .ring-stat-pct {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* ====== BOTTOM SHEET POPUP ====== */
+        .workout-sheet-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 2000;
+            opacity: 0; visibility: hidden; transition: all 0.3s ease;
+        }
+        .workout-sheet-overlay.show { opacity: 1; visibility: visible; }
+        
+        .workout-sheet {
+            position: fixed; bottom: -100%; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 500px;
+            background: var(--bg-card); border-radius: 24px 24px 0 0;
+            z-index: 2001; transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+            padding: 24px; box-shadow: 0 -10px 40px rgba(0,0,0,0.1);
+        }
+        .workout-sheet.show { bottom: 0; }
+        
+        .workout-sheet-handle {
+            width: 40px; height: 5px; border-radius: 10px;
+            background: var(--border); margin: 0 auto 20px;
+        }
+        .workout-sheet-icon {
+            width: 60px; height: 60px; border-radius: 50%;
+            background: var(--primary-soft); color: var(--primary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; margin: 0 auto 16px;
+        }
+        .workout-sheet-title {
+            text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 8px;
+        }
+        .workout-sheet-desc {
+            text-align: center; font-size: 13px; color: var(--text-secondary); margin-bottom: 24px;
+        }
+        .workout-sheet-btn {
+            width: 100%; padding: 14px; border-radius: 16px; font-size: 15px; font-weight: 700;
+            border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: all 0.2s; margin-bottom: 10px;
+        }
+        .workout-sheet-btn-yes { background: var(--primary); color: white; }
+        .workout-sheet-btn-yes:hover { background: var(--primary-dark); transform: scale(1.02); }
+        .workout-sheet-btn-no { background: var(--bg-secondary); color: var(--text-primary); border: 1.5px solid var(--border); }
+        .workout-sheet-btn-no:hover { background: var(--border); }
+    </style>
+    <!-- Mobile responsiveness fixes -->
+    <style>
+        html, body { width: 100% !important; overflow-x: hidden !important; }
+        .app-container { width: 100% !important; overflow-x: hidden !important; }
+        .bottom-nav { width: 100% !important; }
+    </style>
+
+</head>
+
+<body>
+    <div class="app-container">
+        <div class="top-bar">
+            <div class="logo">
+                <button class="hamburger-menu" id="hamburgerBtn">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <span><i class="fas fa-dumbbell"></i> AI FitCoach</span>
+            </div>
+            <div>
+                <a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a>
+                <span id="userNameDisplay"></span>
+            </div>
+        </div>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-chart-line"></i> Menü</h3>
+                <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="sidebar-content">
+                <div class="sidebar-section-title" id="statsSectionTitle">
+                    <i class="fas fa-chart-simple"></i>
+                    <span>İstatistikler</span>
+                    <i class="fas fa-chevron-down" id="statsArrow"></i>
+                </div>
+                <div class="sidebar-submenu" id="statsSubmenu">
+                    <div class="sidebar-item" onclick="window.location.href='stats-weight.html'">
+                        <i class="fas fa-weight-scale"></i>
+                        <span>Kilo</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'">
+                        <i class="fas fa-percent"></i>
+                        <span>Yağ</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'">
+                        <i class="fas fa-dumbbell"></i>
+                        <span>Ağırlık</span>
+                    </div>
+                </div>                
+
+                <div class="sidebar-item" onclick="window.location.href='leaderboard.html'">
+                    <i class="fas fa-trophy"></i>
+                    <span data-i18n-static="leaderboard">Liderlik Tablosu</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='pr-wall.html'">
+                    <i class="fas fa-medal"></i>
+                    <span>Rekorlar</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-contact.html'">
+                    <i class="fas fa-envelope"></i>
+                    <span>Bize Ulaşın</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-about.html'">
+                    <i class="fas fa-info-circle"></i>
+                    <span>Hakkımızda</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-header">
+            <h1>Ana Sayfa</h1>
+            <p>Günlük aktivitelerini takip et</p>
+        </div>
+
+        <!-- XP Level Bar -->
+        <div class="xp-bar-container" id="xpBarContainer">
+            <div class="xp-level" id="xpLevelBadge">Lv 1</div>
+            <div class="xp-progress">
+                <div class="xp-progress-bar">
+                    <div class="xp-progress-fill" id="xpProgressFill" style="width: 0%"></div>
+                </div>
+                <div class="xp-text" id="xpText">0 / 100 XP</div>
+            </div>
+        </div>
+
+        <!-- Bugün antrenman yaptın mı? kartı -->
+        <div class="timer-card" id="dailyWorkoutQuestionCard" style="display: none; justify-content: space-between; align-items: center; margin: 0 16px 12px; padding: 12px 16px; background: linear-gradient(135deg, var(--bg-card), var(--primary-soft)); border: 1.5px solid rgba(255,77,77,0.2); box-shadow: 0 2px 12px rgba(255,77,77,0.08);">
+            <div style="font-size: 14px; font-weight: 600;">Bugün antrenman yaptın mı? 💪</div>
+            <button class="btn-primary" style="width: auto; padding: 8px 16px; border-radius: 12px; font-size: 13px;" onclick="markWorkoutCompleted()">Evet!</button>
+        </div>
+
+        <!-- Activity Rings -->
+        <div class="activity-rings-card" id="activityRingsCard" style="border: 1.5px solid rgba(255,77,77,0.15); box-shadow: 0 4px 20px rgba(0,0,0,0.08); flex-direction: column; gap: 0; padding: 14px 20px;">
+            <!-- Tarih başlığı -->
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:12px;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-secondary); letter-spacing:0.5px; text-transform:uppercase;">Günlük Özet</span>
+                <span id="ringsDateLabel" style="font-size:12px; font-weight:700; color:var(--primary); background:var(--primary-soft); padding:3px 10px; border-radius:20px;"></span>
+            </div>
+            <div style="display:flex; align-items:center; gap:20px; width:100%;">
+            <div class="rings-container">
+                <svg width="130" height="130" viewBox="0 0 130 130">
+                    <!-- Outer ring - Calories -->
+                    <circle class="ring-track" cx="65" cy="65" r="57" stroke="rgba(239,68,68,0.15)" stroke-width="11"/>
+                    <circle class="ring-fill" id="ringCalFill" cx="65" cy="65" r="57"
+                        stroke="url(#gradCal)" stroke-width="11"
+                        stroke-dasharray="358" stroke-dashoffset="358"/>
+                    <!-- Middle ring - Workout -->
+                    <circle class="ring-track" cx="65" cy="65" r="42" stroke="rgba(34,197,94,0.15)" stroke-width="11"/>
+                    <circle class="ring-fill" id="ringWorkFill" cx="65" cy="65" r="42"
+                        stroke="url(#gradWork)" stroke-width="11"
+                        stroke-dasharray="264" stroke-dashoffset="264"/>
+                    <!-- Inner ring - Water -->
+                    <circle class="ring-track" cx="65" cy="65" r="27" stroke="rgba(59,130,246,0.15)" stroke-width="11"/>
+                    <circle class="ring-fill" id="ringWaterFill" cx="65" cy="65" r="27"
+                        stroke="url(#gradWater)" stroke-width="11"
+                        stroke-dasharray="170" stroke-dashoffset="170"/>
+                    <defs>
+                        <linearGradient id="gradCal" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#ff4d4d"/>
+                            <stop offset="100%" stop-color="#ff9a3c"/>
+                        </linearGradient>
+                        <linearGradient id="gradWork" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#22c55e"/>
+                            <stop offset="100%" stop-color="#86efac"/>
+                        </linearGradient>
+                        <linearGradient id="gradWater" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#3b82f6"/>
+                            <stop offset="100%" stop-color="#93c5fd"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="ring-center-icon">
+                    <i class="fas fa-fire"></i>
+                    <span id="ringsOverallPct">0%</span>
+                </div>
+            </div>
+            <div class="rings-legend">
+                <div class="ring-stat">
+                    <div class="ring-dot" style="background: linear-gradient(135deg, #ff4d4d, #ff9a3c);"></div>
+                    <div class="ring-stat-info">
+                        <div class="ring-stat-label">Kalori</div>
+                        <div class="ring-stat-value" id="ringsCalVal">0 / 2000 kcal</div>
+                    </div>
+                    <span class="ring-stat-pct" id="ringsCalPct" style="color:#ff4d4d;">0%</span>
+                </div>
+                <div class="ring-stat">
+                    <div class="ring-dot" style="background: linear-gradient(135deg, #22c55e, #86efac);"></div>
+                    <div class="ring-stat-info">
+                        <div class="ring-stat-label">Antrenman</div>
+                        <div class="ring-stat-value" id="ringsWorkVal">0 / 1 gün</div>
+                    </div>
+                    <span class="ring-stat-pct" id="ringsWorkPct" style="color:#22c55e;">0%</span>
+                </div>
+                <div class="ring-stat">
+                    <div class="ring-dot" style="background: linear-gradient(135deg, #3b82f6, #93c5fd);"></div>
+                    <div class="ring-stat-info">
+                        <div class="ring-stat-label">Su</div>
+                        <div class="ring-stat-value" id="ringsWaterVal">0 / 2500 ml</div>
+                    </div>
+                    <span class="ring-stat-pct" id="ringsWaterPct" style="color:#3b82f6;">0%</span>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- Daily Quests -->
+        <div class="challenge-card" id="questsCard" style="border: 1.5px solid rgba(255,77,77,0.15); box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+            <div class="challenge-badge"><i class="fas fa-bolt"></i> <span id="questsBadgeText">GÜNLÜK GÖREVLER</span>
+            </div>
+            <div id="questsList" style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+                <!-- JS Inject -->
+            </div>
+        </div>
+
+        <!-- Quick Workout Timer -->
+        <div class="timer-card">
+            <div class="timer-header">
+                <h3><i class="fas fa-stopwatch"></i> <span id="timerTitle">Hızlı Kronometre</span></h3>
+                <div class="timer-presets">
+                    <button class="timer-preset-btn" onclick="setTimerPreset(30)">30s</button>
+                    <button class="timer-preset-btn" onclick="setTimerPreset(60)">1m</button>
+                    <button class="timer-preset-btn" onclick="setTimerPreset(90)">1.5m</button>
+                </div>
+            </div>
+            <div class="timer-display">
+                <div class="time" id="timerDisplay">00:00</div>
+                <div class="label" id="timerLabel">Dinlenme / Antrenman süresi</div>
+            </div>
+            <div class="timer-controls">
+                <button class="timer-ctrl-btn reset" onclick="resetTimer()"><i class="fas fa-redo-alt"></i></button>
+                <button class="timer-ctrl-btn play" id="timerPlayBtn" onclick="toggleTimer()"><i class="fas fa-play"
+                        id="timerPlayIcon"></i></button>
+            </div>
+        </div>
+
+        <div class="section-title">
+            <h3>Vücut Bölgeleri</h3>
+        </div>
+        <div class="body-parts-grid" id="bodyPartsGrid">
+            <!-- İçerik JavaScript ile doldurulacak -->
+            <div style="grid-column: span 2; text-align: center; padding: 20px; color: var(--text-secondary);">
+                <i class="fas fa-spinner fa-spin"></i> Yükleniyor...
+            </div>
+        </div>
+
+
+
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="#" onclick="event.preventDefault();" class="nav-item active"><i class="fas fa-home"></i><span>ANA SAYFA</span></a>
+        <a href="food.html" class="nav-item"><i class="fas fa-utensils"></i><span>KALORİ</span></a>
+        <a href="dashboard.html" class="nav-item"><i class="fas fa-calendar-alt"></i><span>ANTRENMAN</span></a>
+        <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span>GELİŞİM</span></a>
+        <a href="profile.html" class="nav-item"><i class="fas fa-user"></i><span>PROFİL</span></a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentLanguage = localStorage.getItem('userLanguage') || 'tr';
+        let currentUserId = null;
+        let selectedDate = new Date();
+
+        function getDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDate(date) {
+            const monthNames = currentLanguage === 'en'
+                ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+                : ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+            return `${date.getDate()} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+        }
+
+        function updateDateDisplay() {
+            const dateDisplay = document.getElementById('dateDisplay');
+            if (dateDisplay) dateDisplay.textContent = formatDate(selectedDate);
+        }
+
+        function changeDate(delta) {
+            selectedDate.setDate(selectedDate.getDate() + delta);
+            updateDateDisplay();
+        }
+
+
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            const loginBtn = document.getElementById('loginBtn');
+
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                const displayName = localStorage.getItem('userDisplayName') || userData.name || userData.email?.split('@')[0] || '';
+
+                if (loginBtn) loginBtn.style.display = 'none';
+                nameSpan.textContent = `👤 ${displayName}`;
+                nameSpan.style.display = 'inline';
+            } else {
+                if (loginBtn) loginBtn.style.display = 'inline-flex';
+                if (nameSpan) nameSpan.style.display = 'none';
+            }
+        }
+
+        // Sidebar menü
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarClose = document.getElementById('sidebarClose');
+
+        function openSidebar() {
+            sidebar.classList.add('open');
+            sidebarOverlay.classList.add('open');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('open');
+        }
+
+        if (hamburgerBtn) {
+            hamburgerBtn.addEventListener('click', openSidebar);
+            sidebarClose.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+        }
+
+        const statsSectionTitle = document.getElementById('statsSectionTitle');
+        const statsSubmenu = document.getElementById('statsSubmenu');
+        const statsArrow = document.getElementById('statsArrow');
+
+        // Workout Bottom Sheet HTML
+        const workoutSheetHTML = `
+            <div class="workout-sheet-overlay" id="workoutSheetOverlay"></div>
+            <div class="workout-sheet" id="workoutSheet">
+                <div class="workout-sheet-handle"></div>
+                <div class="workout-sheet-icon"><i class="fas fa-fire"></i></div>
+                <div class="workout-sheet-title">Bugün Antrenman Yaptın Mı? 💪</div>
+                <div class="workout-sheet-desc">Günlük ilerlemeni kaydet!</div>
+                <button class="workout-sheet-btn workout-sheet-btn-yes" onclick="answerWorkout(true)">
+                    <i class="fas fa-check"></i> Evet, yaptım!
+                </button>
+                <button class="workout-sheet-btn workout-sheet-btn-no" onclick="answerWorkout(false)">
+                    <i class="fas fa-times"></i> Hayır, yapmadım
+                </button>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', workoutSheetHTML);
+
+        if (statsSectionTitle) {
+            statsSectionTitle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                statsSubmenu.classList.toggle('open');
+                statsArrow.classList.toggle('rotate');
+            });
+        }
+
+
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                localStorage.setItem('currentUser', JSON.stringify({
+                    uid: user.uid,
+                    email: user.email,
+                    name: user.displayName || user.email.split('@')[0]
+                }));
+                updateUserName();
+
+                // Quest durumunu Firebase'den al
+                const todayKey = getLogicalDateKey();
+                try {
+                    const userRef = doc(db, 'users', user.uid);
+                    const userDoc = await getDoc(userRef);
+                    if (userDoc.exists()) {
+                        const fbQuests = userDoc.data()[`quests_${todayKey}`];
+                        if (fbQuests) {
+                            localStorage.setItem(`quests_${todayKey}`, JSON.stringify(fbQuests));
+                        }
+                    }
+                } catch (e) {
+                    console.error('Quest Firebase hatasi:', e);
+                }
+
+                checkAndRenderQuests();
+                addXP(0); // Leaderboard icin XP sync
+                // Halkalar Firebase'den cekilir (updateActivityRings async)
+                await updateActivityRings();
+
+            } else {
+                currentUserId = null;
+                updateUserName();
+            }
+        });
+
+
+        // ===== DAILY QUESTS SYSTEM =====
+        function getLogicalDateKey() {
+            const now = new Date();
+            const logicalNow = new Date();
+            return `${logicalNow.getFullYear()}-${String(logicalNow.getMonth() + 1).padStart(2, '0')}-${String(logicalNow.getDate()).padStart(2, '0')}`;
+        }
+
+        function loadXP() {
+            const xp = parseInt(localStorage.getItem('userXP')) || 0;
+            const level = Math.floor(xp / 100) + 1;
+            const xpInLevel = xp % 100;
+
+            document.getElementById('xpLevelBadge').textContent = `Lv ${level}`;
+            document.getElementById('xpProgressFill').style.width = `${xpInLevel}%`;
+            document.getElementById('xpText').textContent = `${xpInLevel} / 100 XP`;
+        }
+
+        function addXP(amount) {
+            let xp = parseInt(localStorage.getItem('userXP')) || 0;
+            const oldLevel = Math.floor(xp / 100) + 1;
+            xp += amount;
+            localStorage.setItem('userXP', xp);
+            const newLevel = Math.floor(xp / 100) + 1;
+            loadXP();
+
+            // Sync to Firebase for Leaderboard
+            if (typeof currentUserId !== 'undefined' && currentUserId) {
+                try {
+                    const userRef = doc(db, 'users', currentUserId);
+                    const displayNameItem = localStorage.getItem('userDisplayName');
+                    let emailStr = '';
+                    try {
+                        const cu = JSON.parse(localStorage.getItem('currentUser'));
+                        if (cu && cu.email) emailStr = cu.email.split('@')[0];
+                    } catch (e) { }
+
+                    setDoc(userRef, {
+                        xp: xp,
+                        level: newLevel,
+                        displayName: displayNameItem || emailStr || 'Sporcu'
+                    }, { merge: true });
+                } catch (e) {
+                    console.error('Firebase XP sync error:', e);
+                }
+            }
+
+            if (newLevel > oldLevel) {
+                showToast(`🌟 ${currentLanguage === 'tr' ? 'Seviye atlandı!' : 'Level up!'} Lv ${newLevel}`, 'success');
+                launchConfetti();
+            }
+        }
+
+        async function checkAndRenderQuests() {
+            const todayKey = getLogicalDateKey();
+            const isEn = currentLanguage === 'en';
+
+            document.getElementById('questsBadgeText').textContent = isEn ? 'DAILY QUESTS' : 'GÜNLÜK GÖREVLER';
+
+            // 1. Check Water Goal
+            let waterAmount = 0;
+            let waterGoal = parseInt(localStorage.getItem('waterGoal')) || 2500;
+            const allWdStr = localStorage.getItem('allWaterData');
+            if (allWdStr) {
+                const wd = JSON.parse(allWdStr);
+                if (wd[todayKey]) {
+                    waterAmount = wd[todayKey].consumed || 0;
+                    waterGoal = wd[todayKey].goal || waterGoal;
+                }
+            }
+            const waterCompleted = waterAmount >= waterGoal && waterGoal > 0;
+
+            // 2. Check Calorific Goal (e.g. log at least 80% baseline)
+            let meals = localStorage.getItem('allMeals');
+            let totalCals = 0;
+            if (meals) {
+                meals = JSON.parse(meals);
+                if (meals[todayKey]) {
+                    ['breakfast', 'lunch', 'dinner', 'snack'].forEach(type => {
+                        meals[todayKey][type].forEach(f => totalCals += f.totalCalories);
+                    });
+                }
+            }
+            const userGoalCalories = parseInt(localStorage.getItem('userCalories')) || 2000;
+            const calorieCompleted = totalCals >= (userGoalCalories * 0.80);
+
+            // 3. Login / Action
+            const loginCompleted = true; // Always true if they see this
+
+            const quests = [
+                {
+                    id: 'water',
+                    title: isEn ? 'Water Goal Met' : 'Su Hedefine Ulaş',
+                    desc: isEn ? `Drink ${waterGoal} ml today` : `Bugün ${waterGoal} ml su iç.`,
+                    xp: 20,
+                    completed: waterCompleted
+                },
+                {
+                    id: 'calories',
+                    title: isEn ? 'Calorie Goal Met' : 'Kalori Hedefine Ulaş',
+                    desc: isEn ? `Track meals to hit ${userGoalCalories} kcal` : `Bugün beslenmeni takip et.`,
+                    xp: 30,
+                    completed: calorieCompleted
+                },
+                {
+                    id: 'login',
+                    title: isEn ? 'Daily Login' : 'Günlük Giriş',
+                    desc: isEn ? 'Log into the app today.' : 'Bugün uygulamayı açarak güne başla.',
+                    xp: 10,
+                    completed: loginCompleted
+                }
+            ];
+
+            let savedQuests = localStorage.getItem(`quests_${todayKey}`);
+            savedQuests = savedQuests ? JSON.parse(savedQuests) : { water: false, calories: false, login: false };
+
+            let xpToAdd = 0;
+            let newlyCompleted = false;
+            let newlyCompletedLogin = false;
+
+            quests.forEach(q => {
+                if (q.completed && !savedQuests[q.id]) {
+                    savedQuests[q.id] = true;
+                    xpToAdd += q.xp;
+                    newlyCompleted = true;
+                    if (q.id === 'login') newlyCompletedLogin = true;
+                }
+            });
+
+            if (newlyCompleted) {
+                localStorage.setItem(`quests_${todayKey}`, JSON.stringify(savedQuests));
+                if (xpToAdd > 0) {
+                    addXP(xpToAdd);
+                    if (xpToAdd >= 30) launchConfetti();
+                }
+                
+                if (newlyCompletedLogin) {
+                    setTimeout(() => {
+                        showToast(isEn ? 'Daily login quest completed successfully!' : 'Günlük görevlerde günlük giriş görevini başarıyla tamamladınız!', 'success');
+                    }, 500);
+                }
+
+                if (currentUserId && !fromLocalEvent) {
+                    try {
+                        const userRef = doc(db, 'users', currentUserId);
+                        await setDoc(userRef, { [`quests_${todayKey}`]: savedQuests }, { merge: true });
+                    } catch (e) {
+                        console.error('Firebase save error:', e);
+                    }
+                }
+            }
+
+            const listEl = document.getElementById('questsList');
+            if (listEl) {
+                listEl.innerHTML = quests.map(q => {
+                    const isDone = savedQuests[q.id];
+                    return `
+                        <div style="background:var(--bg-secondary); border:1px solid ${isDone ? 'var(--primary-soft)' : 'var(--border)'}; padding:10px 14px; border-radius:12px; display:flex; align-items:center; justify-content:space-between;">
+                            <div>
+                                <div style="font-size:14px; font-weight:600; color:${isDone ? 'var(--primary)' : 'var(--text-primary)'}; text-decoration:${isDone ? 'line-through' : 'none'};">${q.title}</div>
+                                <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${q.desc}</div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:40px;">
+                                <div style="font-size:14px; font-weight:700; color:${isDone ? 'var(--primary)' : 'var(--text-secondary)'};">${isDone ? '✔️' : '+' + q.xp + ' XP'}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+        window.checkAndRenderQuests = checkAndRenderQuests;
+
+        // ===== CONFETTI =====
+        function launchConfetti() {
+            // Konfeti efekti iptal edildi
+        }
+
+        // ===== QUICK TIMER =====
+        let timerInterval = null;
+        let timerSeconds = 0;
+        let timerRunning = false;
+        let timerCountdown = false;
+        let timerTarget = 0;
+
+        function setTimerPreset(seconds) {
+            resetTimer();
+            timerTarget = seconds;
+            timerSeconds = seconds;
+            timerCountdown = true;
+            updateTimerDisplay();
+            document.querySelectorAll('.timer-preset-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+        window.setTimerPreset = setTimerPreset;
+
+        function toggleTimer() {
+            if (timerRunning) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                document.getElementById('timerPlayIcon').className = 'fas fa-play';
+            } else {
+                timerRunning = true;
+                document.getElementById('timerPlayIcon').className = 'fas fa-pause';
+                timerInterval = setInterval(() => {
+                    if (timerCountdown) {
+                        timerSeconds--;
+                        if (timerSeconds <= 0) {
+                            timerSeconds = 0;
+                            clearInterval(timerInterval);
+                            timerRunning = false;
+                            document.getElementById('timerPlayIcon').className = 'fas fa-play';
+                            showToast(currentLanguage === 'tr' ? '⏰ Süre doldu!' : '⏰ Time\'s up!', 'success');
+                            if (navigator.vibrate) navigator.vibrate([800, 300, 800, 300, 800, 300, 1000]);
+                        }
+                    } else {
+                        timerSeconds++;
+                    }
+                    updateTimerDisplay();
+                }, 1000);
+            }
+        }
+        window.toggleTimer = toggleTimer;
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            timerSeconds = timerCountdown ? timerTarget : 0;
+            document.getElementById('timerPlayIcon').className = 'fas fa-play';
+            updateTimerDisplay();
+        }
+        window.resetTimer = resetTimer;
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            document.getElementById('timerDisplay').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            updateUserName();
+            checkAndRenderQuests();
+            loadXP();
+
+            const timerTitleEl = document.getElementById('timerTitle');
+            const timerLabelEl = document.getElementById('timerLabel');
+            if (timerTitleEl) timerTitleEl.textContent = currentLanguage === 'en' ? 'Quick Timer' : 'Hızlı Kronometre';
+            if (timerLabelEl) timerLabelEl.textContent = currentLanguage === 'en' ? 'Rest / Workout timer' : 'Dinlenme / Antrenman süresi';
+            updateActivityRings();
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'allWaterData' || e.key === 'allMeals' || e.key === 'completedWorkoutDays') {
+                    updateActivityRings(true);
+                }
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) updateActivityRings(true);
+            });
+        });
+
+        // ====== ACTIVITY RINGS FUNCTION (Firebase-first) ======
+        async function updateActivityRings(fromLocalEvent = false) {
+            const todayKey = getLogicalDateKey();
+
+            const ringsDateLabel = document.getElementById('ringsDateLabel');
+            if (ringsDateLabel) {
+                const now = new Date();
+                const logicalDate = new Date();
+                const monthNames = currentLanguage === 'en'
+                    ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+                    : ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+                ringsDateLabel.textContent = `${logicalDate.getDate()} ${monthNames[logicalDate.getMonth()]}`;
+            }
+
+            let calGoal = parseInt(localStorage.getItem('userCalories')) || parseInt(localStorage.getItem('dailyGoal')) || 2000;
+            let calConsumed = 0;
+            let waterGoal = parseInt(localStorage.getItem('waterGoal')) || 2500;
+            let waterConsumed = 0;
+            let completedDays = JSON.parse(localStorage.getItem('completedWorkoutDays') || '[]');
+
+            if (currentUserId) {
+                try {
+                    const userRef = doc(db, 'users', currentUserId);
+                    const userDoc = await getDoc(userRef);
+                    if (userDoc.exists()) {
+                        const data = userDoc.data();
+                        let syncNeeded = false;
+                        
+                        let fbMeals = data.allMeals || {};
+                        const localMeals = JSON.parse(localStorage.getItem('allMeals') || '{}');
+                        for (const d in localMeals) {
+                            const localTotal = ['breakfast','lunch','dinner','snack'].reduce((acc, m) => acc + (localMeals[d]?.[m]?.length || 0), 0);
+                            const fbTotal = ['breakfast','lunch','dinner','snack'].reduce((acc, m) => acc + (fbMeals[d]?.[m]?.length || 0), 0);
+                            if (localTotal > fbTotal) {
+                                fbMeals[d] = localMeals[d];
+                                syncNeeded = true;
+                            }
+                        }
+
+                        const todayMeals = fbMeals[todayKey] || {};
+                        let calConsumedLocal = 0;
+                        ['breakfast','lunch','dinner','snack'].forEach(m => {
+                            (todayMeals[m] || []).forEach(f => calConsumedLocal += f.totalCalories || 0);
+                        });
+                        calConsumed = calConsumedLocal;
+
+                        if (data.profile?.age && data.profile?.height && data.profile?.weight) {
+                            let bmr = data.profile.gender === 'erkek'
+                                ? 10 * parseFloat(String(data.profile.weight || 0).replace(",", ".")) + 6.25 * parseFloat(String(data.profile.height || 0).replace(",", ".")) - 5 * parseInt(data.profile.age || 0) + 5
+                                : 10 * parseFloat(String(data.profile.weight || 0).replace(",", ".")) + 6.25 * parseFloat(String(data.profile.height || 0).replace(",", ".")) - 5 * parseInt(data.profile.age || 0) - 161;
+                            let tdee = Math.round(bmr * (parseFloat(String(data.profile.activity || 1.2).replace(",", ".")) || 1.2));
+                            if (data.profile.goal === 'lose') tdee = Math.max(tdee - 500, 1200);
+                            else if (data.profile.goal === 'gain') tdee += 300;
+                            calGoal = tdee;
+                        } else if (data.dailyGoal) {
+                            calGoal = data.dailyGoal;
+                        }
+                        localStorage.setItem('allMeals', JSON.stringify(fbMeals));
+
+                        let fbWater = data.allWaterData || {};
+                        const localWater = JSON.parse(localStorage.getItem('allWaterData') || '{}');
+                        for (const d in localWater) {
+                            if (!fbWater[d] || (localWater[d].consumed || 0) > (fbWater[d].consumed || 0)) {
+                                fbWater[d] = localWater[d];
+                                syncNeeded = true;
+                            }
+                        }
+
+                        const todayWater = fbWater[todayKey] || {};
+                        waterConsumed = todayWater.consumed || 0;
+                        waterGoal = todayWater.goal || data.waterGoal || waterGoal;
+                        
+                        localStorage.setItem('allWaterData', JSON.stringify(fbWater));
+                        localStorage.setItem('waterGoal', waterGoal);
+
+                        const fbDays = data.completedWorkoutDays || [];
+                        const localDays = JSON.parse(localStorage.getItem('completedWorkoutDays') || '[]');
+                        completedDays = Array.from(new Set([...fbDays, ...localDays]));
+                        
+                        if (fbDays.length !== completedDays.length) {
+                            syncNeeded = true;
+                        }
+                        localStorage.setItem('completedWorkoutDays', JSON.stringify(completedDays));
+
+                        if (data[`askedWorkout_${todayKey}`]) {
+                            localStorage.setItem(`askedWorkout_${todayKey}`, data[`askedWorkout_${todayKey}`]);
+                        }
+                        if (data.workoutLogs) {
+                            const localLogs = JSON.parse(localStorage.getItem('workoutLogs') || '{}');
+                            const mergedLogs = { ...data.workoutLogs, ...localLogs };
+                            localStorage.setItem('workoutLogs', JSON.stringify(mergedLogs));
+                            if (Object.keys(mergedLogs).length > Object.keys(data.workoutLogs || {}).length) {
+                                syncNeeded = true;
+                            }
+                        }
+
+                        if (syncNeeded) {
+                            const logsToSync = JSON.parse(localStorage.getItem('workoutLogs') || '{}');
+                            setDoc(userRef, { allMeals: fbMeals, allWaterData: fbWater, completedWorkoutDays: completedDays, workoutLogs: logsToSync }, { merge: true }).catch(e=>console.warn(e));
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Firebase sync error:', e);
+                }
+            } else {
+                const meals = JSON.parse(localStorage.getItem('allMeals') || '{}');
+                ['breakfast','lunch','dinner','snack'].forEach(m => {
+                    (meals[todayKey]?.[m] || []).forEach(f => calConsumed += f.totalCalories || 0);
+                });
+                const water = JSON.parse(localStorage.getItem('allWaterData') || '{}');
+                waterConsumed = water[todayKey]?.consumed || 0;
+            }
+
+            const calPct   = Math.min(calConsumed / calGoal, 1);
+            const waterPct = Math.min(waterConsumed / waterGoal, 1);
+            const didWorkoutToday = completedDays.includes(todayKey) ? 1 : 0;
+            const workPct  = didWorkoutToday;
+
+            // UI Guncelleme
+            const r1 = 57, r2 = 42, r3 = 27;
+            const c1 = +(2 * Math.PI * r1).toFixed(2);
+            const c2 = +(2 * Math.PI * r2).toFixed(2);
+            const c3 = +(2 * Math.PI * r3).toFixed(2);
+            setTimeout(() => {
+                const calFill   = document.getElementById('ringCalFill');
+                const workFill  = document.getElementById('ringWorkFill');
+                const waterFill = document.getElementById('ringWaterFill');
+                if (calFill)   { calFill.style.strokeDasharray   = c1; calFill.style.strokeDashoffset   = c1 * (1 - calPct);   }
+                if (workFill)  { workFill.style.strokeDasharray  = c2; workFill.style.strokeDashoffset  = c2 * (1 - workPct);  }
+                if (waterFill) { waterFill.style.strokeDasharray = c3; waterFill.style.strokeDashoffset = c3 * (1 - waterPct); }
+            }, 300);
+
+            const overall = Math.round(((calPct + workPct + waterPct) / 3) * 100);
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            set('ringsOverallPct', overall + '%');
+            set('ringsCalVal',   `${Math.round(calConsumed)} / ${calGoal} kcal`);
+            set('ringsCalPct',   Math.round(calPct   * 100) + '%');
+            set('ringsWorkVal',  `${didWorkoutToday} / 1 gün`);
+            set('ringsWorkPct',  Math.round(workPct  * 100) + '%');
+            set('ringsWaterVal', `${Math.round(waterConsumed)} / ${waterGoal} ml`);
+            set('ringsWaterPct', Math.round(waterPct * 100) + '%');
+
+            const qCard = document.getElementById('dailyWorkoutQuestionCard');
+            if (qCard) qCard.style.display = didWorkoutToday ? 'none' : 'flex';
+        }
+
+        // ====== ANTRENMAN SORUSU VE TAKİBİ ======
+        function checkDailyWorkoutPopup() {
+            const dateKey = getLogicalDateKey();
+            const asked = localStorage.getItem(`askedWorkout_${dateKey}`);
+            const completed = JSON.parse(localStorage.getItem('completedWorkoutDays') || '[]').includes(dateKey);
+            if (!asked && !completed) {
+                document.getElementById('workoutSheet')?.classList.add('show');
+                document.getElementById('workoutSheetOverlay')?.classList.add('show');
+            }
+        }
+
+        async function answerWorkout(didWorkout) {
+            const dateKey = getLogicalDateKey();
+            document.getElementById('workoutSheet')?.classList.remove('show');
+            document.getElementById('workoutSheetOverlay')?.classList.remove('show');
+            
+            const response = didWorkout ? 'yes' : 'no';
+            localStorage.setItem(`askedWorkout_${dateKey}`, response);
+            
+            if (didWorkout) await markWorkoutCompleted();
+            else showToast("Sorun değil, yarına daha güçlü! 💪", "warning");
+
+            if (currentUserId) {
+                try {
+                    const userRef = doc(db, 'users', currentUserId);
+                    await setDoc(userRef, { [`askedWorkout_${dateKey}`]: response }, { merge: true });
+                } catch (e) {}
+            }
+        }
+        window.answerWorkout = answerWorkout;
+
+        async function markWorkoutCompleted() {
+            const todayKey = getLogicalDateKey();
+            let completedDays = JSON.parse(localStorage.getItem('completedWorkoutDays') || '[]');
+            if (!completedDays.includes(todayKey)) {
+                completedDays.push(todayKey);
+                localStorage.setItem('completedWorkoutDays', JSON.stringify(completedDays));
+                if (currentUserId) {
+                    try {
+                        const userRef = doc(db, 'users', currentUserId);
+                        await setDoc(userRef, { completedWorkoutDays }, { merge: true });
+                    } catch (e) {}
+                }
+                showToast("Harika! Antrenman kaydedildi 🔥", "success");
+                await updateActivityRings();
+            }
+        }
+        window.markWorkoutCompleted = markWorkoutCompleted;
+
+        // Workout popup kaldırıldı
+    </script>
+
+</body>
+
+</html>

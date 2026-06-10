@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Yemek Ekle</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        
+        const savedLang = localStorage.getItem('userLanguage') || 'tr';
+        document.documentElement.setAttribute('data-lang', savedLang);
+        
+        // Statik metinler için translations (head içinde)
+        const staticTranslations = {
+            tr: {
+                page_title: "Yemek Ekle",
+                search_placeholder: "Yemek ara... (ör: tavuk göğsü, yumurta)",
+                no_results: "😕 Sonuç bulunamadı",
+                try_different: "Farklı bir kelime deneyin",
+                connection_error: "⚠️ Bağlantı hatası",
+                try_again: "Lütfen tekrar deneyin",
+                calories_per_100g: "Kalori (100g)",
+                gram: "Gram (g)",
+                piece: "Adet",
+                piece_unit: "adet",
+                total_calories: "Toplam Kalori",
+                cancel: "İptal",
+                save: "Kaydet",
+                nav_home: "ANA SAYFA",
+                nav_calorie: "KALORİ",
+                nav_workout: "ANTRENMAN",
+                nav_progress: "GELİŞİM",
+                nav_profile: "PROFİL",
+                stats_weight: "Kilo",
+                stats_bodyfat: "Yağ",
+                stats_muscle: "Ağırlık",
+                contact_us: "Bize Ulaşın",
+                about_us: "Hakkımızda",
+                // Ay isimleri
+                months: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+            },
+            en: {
+                page_title: "Add Food",
+                search_placeholder: "Search food... (e.g., chicken breast, egg)",
+                no_results: "😕 No results found",
+                try_different: "Try a different word",
+                connection_error: "⚠️ Connection error",
+                try_again: "Please try again",
+                calories_per_100g: "Calories (100g)",
+                gram: "Gram (g)",
+                piece: "Piece",
+                piece_unit: "piece",
+                total_calories: "Total Calories",
+                cancel: "Cancel",
+                save: "Save",
+                nav_home: "HOME",
+                nav_calorie: "CALORIE",
+                nav_workout: "WORKOUT",
+                nav_progress: "PROGRESS",
+                nav_profile: "PROFILE",
+                stats_weight: "Weight",
+                stats_bodyfat: "Body Fat",
+                stats_muscle: "Strength",
+                contact_us: "Contact Us",
+                about_us: "About Us",
+                // Ay isimleri
+                months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+            }
+        };
+        
+        function applyStaticLanguage() {
+            const lang = savedLang;
+            document.querySelectorAll('[data-i18n-static]').forEach(el => {
+                const key = el.dataset.i18nStatic;
+                if (staticTranslations[lang][key]) {
+                    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                        el.placeholder = staticTranslations[lang][key];
+                    } else {
+                        el.textContent = staticTranslations[lang][key];
+                    }
+                }
+            });
+        }
+        
+        // Tarih formatlama fonksiyonu
+        function formatDateForBadge(date, lang) {
+            const months = staticTranslations[lang].months;
+            return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+        }
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* Tüm stiller aynı kalacak */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg-primary);
+            padding-bottom: 70px;
+        }
+
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .hamburger-menu {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 30px;
+        }
+        .hamburger-menu span {
+            width: 18px;
+            height: 2px;
+            background: var(--text-primary);
+            border-radius: 2px;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            z-index: 1000;
+            transition: left 0.3s ease;
+        }
+        .sidebar.open {
+            left: 0;
+        }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .sidebar-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sidebar-header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .sidebar-close {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sidebar-content {
+            padding: 16px;
+            padding-bottom: 20px;
+        }
+        .sidebar-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .sidebar-section-title i:last-child {
+            font-size: 12px;
+            transition: transform 0.2s;
+            margin-left: auto;
+        }
+        .sidebar-section-title i.rotate {
+            transform: rotate(180deg);
+        }
+        .sidebar-submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding-left: 28px;
+        }
+        .sidebar-submenu.open {
+            max-height: 200px;
+        }
+        .sidebar-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-radius: 16px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .sidebar-item:hover {
+            background: var(--primary-soft);
+        }
+        .sidebar-item i {
+            width: 24px;
+            color: var(--primary);
+            font-size: 16px;
+        }
+        
+        .add-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .back-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        .add-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .date-badge {
+            margin-left: auto;
+            background: var(--primary-soft);
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            color: var(--primary);
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 8px;
+            margin: 16px;
+            align-items: center;
+        }
+        .search-input {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 12px 16px;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+        .search-btn {
+            background: var(--primary);
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .food-result {
+            background: var(--bg-card);
+            border-radius: 18px;
+            padding: 14px;
+            margin: 10px 16px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .food-result:hover {
+            transform: translateX(4px);
+            border-color: var(--primary);
+        }
+        .food-result strong {
+            font-size: 14px;
+        }
+        .food-nutrition {
+            font-size: 11px;
+            margin-top: 6px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            color: var(--text-secondary);
+        }
+        
+        .detail-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        .detail-content {
+            background: var(--bg-card);
+            width: 90%;
+            max-width: 360px;
+            border-radius: 24px;
+            overflow: hidden;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .nutrition-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+        .unit-selector {
+            display: flex;
+            gap: 10px;
+            margin: 16px 0;
+        }
+        .unit-btn {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 30px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+        }
+        .unit-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .amount-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0;
+        }
+        .amount-value {
+            font-size: 18px;
+            font-weight: 600;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 10px;
+            text-align: center;
+            width: 90px;
+            color: var(--text-primary);
+        }
+        .total-card {
+            background: var(--primary-soft);
+            border-radius: 18px;
+            padding: 16px;
+            text-align: center;
+            margin-top: 16px;
+        }
+        .total-card .calories {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .total-card .macros {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            padding: 12px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            font-size: 14px;
+        }
+        .btn-secondary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 30px;
+            color: var(--text-primary);
+            font-weight: 500;
+            cursor: pointer;
+            flex: 1;
+            font-size: 14px;
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 16px;
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            gap: 3px;
+            min-width: 56px;
+        }
+        .nav-item i {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+        .nav-item span {
+            font-size: 10px;
+            white-space: nowrap;
+        }
+        .nav-item.active {
+            color: var(--primary);
+        }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 13px;
+            animation: fadeOut 2s forwards;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="top-bar">
+            <div class="logo">
+                <button class="hamburger-menu" id="hamburgerBtn">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <span><i class="fas fa-dumbbell"></i> AI FitCoach</span>
+            </div>
+            <div>
+                <a href="login.html" id="loginBtn" class="btn-link" style="display:none;">Giriş Yap</a>
+                <span id="userNameDisplay"></span>
+            </div>
+        </div>
+
+        <!-- Sidebar Menü -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-chart-line"></i> Menü</h3>
+                <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="sidebar-content">
+                <div class="sidebar-section-title" id="statsSectionTitle">
+                    <i class="fas fa-chart-simple"></i> <span data-i18n-static="stats_weight">İstatistikler</span>
+                    <i class="fas fa-chevron-down" id="statsArrow"></i>
+                </div>
+                <div class="sidebar-submenu" id="statsSubmenu">
+                    <div class="sidebar-item" onclick="window.location.href='stats-weight.html'">
+                        <i class="fas fa-weight-scale"></i>
+                        <span data-i18n-static="stats_weight">Kilo</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-bodyfat.html'">
+                        <i class="fas fa-percent"></i>
+                        <span data-i18n-static="stats_bodyfat">Yağ</span>
+                    </div>
+                    <div class="sidebar-item" onclick="window.location.href='stats-muscle.html'">
+                        <i class="fas fa-dumbbell"></i>
+                        <span data-i18n-static="stats_muscle">Ağırlık</span>
+                    </div>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-contact.html'">
+                    <i class="fas fa-envelope"></i>
+                    <span data-i18n-static="contact_us">Bize Ulaşın</span>
+                </div>
+                <div class="sidebar-item" onclick="window.location.href='stats-about.html'">
+                    <i class="fas fa-info-circle"></i>
+                    <span data-i18n-static="about_us">Hakkımızda</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="add-header">
+            <button class="back-btn" onclick="goBack()"><i class="fas fa-arrow-left"></i></button>
+            <h1 data-i18n-static="page_title">Yemek Ekle</h1>
+            <div id="selectedDateBadge" class="date-badge"></div>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="foodSearch" class="search-input" data-i18n-static="search_placeholder" placeholder="Yemek ara... (ör: tavuk göğsü, yumurta)">
+            <button class="search-btn" onclick="searchFood()"><i class="fas fa-search"></i></button>
+        </div>
+
+        <div id="resultsList"></div>
+
+        <div id="detailModal" class="detail-modal">
+            <div class="detail-content">
+                <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 id="detailFoodName" style="font-size: 16px; font-weight: 600;"></h3>
+                    <button class="back-btn" onclick="closeDetailModal()" style="width: 32px; height: 32px;"><i class="fas fa-times"></i></button>
+                </div>
+                <div style="padding: 20px;">
+                    <div class="nutrition-row"><span>🔥 <span data-i18n-static="calories_per_100g">Kalori (100g)</span></span><span id="detailCalories"></span></div>
+                    <div class="nutrition-row"><span>🍗 Protein</span><span id="detailProtein"></span></div>
+                    <div class="nutrition-row"><span>🍚 Karbonhidrat</span><span id="detailCarbs"></span></div>
+                    <div class="nutrition-row"><span>🧈 Yağ</span><span id="detailFat"></span></div>
+                    
+                    <div class="unit-selector">
+                        <button class="unit-btn" data-unit="gram" onclick="selectUnit('gram')"><span data-i18n-static="gram">Gram (g)</span></button>
+                        <button class="unit-btn" data-unit="adet" onclick="selectUnit('adet')"><span data-i18n-static="piece">Adet</span></button>
+                    </div>
+                    
+                    <div id="gramControl" class="amount-control">
+                        <input type="number" id="gramAmount" class="amount-value" value="100" step="10">
+                        <span>gram</span>
+                    </div>
+                    <div id="adetControl" class="amount-control" style="display: none;">
+                        <button class="back-btn" onclick="decreaseAdet()" style="width: 36px; height: 36px;">-</button>
+                        <span id="adetAmount" class="amount-value">1</span>
+                        <button class="back-btn" onclick="increaseAdet()" style="width: 36px; height: 36px;">+</button>
+                        <span data-i18n-static="piece_unit">adet</span>
+                    </div>
+                    
+                    <div class="total-card">
+                        <div data-i18n-static="total_calories">Toplam Kalori</div>
+                        <div class="calories" id="totalCaloriesCalc">0</div>
+                        <div class="macros">
+                            <span>🍗 <span id="totalProtein">0</span>g</span>
+                            <span>🍚 <span id="totalCarbs">0</span>g</span>
+                            <span>🧈 <span id="totalFat">0</span>g</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--border);">
+                    <button class="btn-secondary" style="flex: 1;" onclick="closeDetailModal()" data-i18n-static="cancel">İptal</button>
+                    <button class="btn-primary" style="flex: 1;" onclick="saveFood()" data-i18n-static="save">Kaydet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const USDA_API_KEY = 'vSV2BKxttXvxel0BhY5wG8tvT9JBpiPvJgeyTxMZ';
+        const USDA_URL = 'https://api.nal.usda.gov/fdc/v1';
+        
+        let currentFood = null;
+        let currentAmount = 100;
+        let currentUnit = 'gram';
+        let currentMealType = null;
+        let selectedDate = null;
+        let currentLanguage = localStorage.getItem('userLanguage') || 'tr';
+        
+        // Dinamik mesajlar için çeviriler
+        const dynamicTranslations = {
+            tr: {
+                enter_food_name: "🔍 Bir yemek adı yazın",
+                searching: "Yemekler aranıyor...",
+                no_results: "😕 Sonuç bulunamadı",
+                try_different: "Farklı bir kelime deneyin",
+                connection_error: "⚠️ Bağlantı hatası",
+                try_again: "Lütfen tekrar deneyin",
+                error_occurred: "Hata oluştu",
+                added_success: "eklendi!",
+                save_error: "Yemek kaydedilemedi"
+            },
+            en: {
+                enter_food_name: "🔍 Enter a food name",
+                searching: "Searching foods...",
+                no_results: "😕 No results found",
+                try_different: "Try a different word",
+                connection_error: "⚠️ Connection error",
+                try_again: "Please try again",
+                error_occurred: "An error occurred",
+                added_success: "added!",
+                save_error: "Could not save food"
+            }
+        };
+        
+        // Tarihi formatla ve badge'e yaz
+        function updateDateBadge() {
+            const badge = document.getElementById('selectedDateBadge');
+            if (badge && selectedDate) {
+                const formattedDate = formatDateForBadge(selectedDate, currentLanguage);
+                badge.textContent = formattedDate;
+            }
+        }
+        
+        async function translateToEnglish(turkishText) {
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=tr&tl=en&dt=t&q=${encodeURIComponent(turkishText)}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                return data[0][0][0];
+            } catch (error) {
+                return turkishText;
+            }
+        }
+        
+        async function translateToTurkish(englishText) {
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q=${encodeURIComponent(englishText)}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                return data[0][0][0];
+            } catch (error) {
+                return englishText;
+            }
+        }
+        
+        async function searchFood() {
+            const query = document.getElementById('foodSearch').value.trim();
+            const resultsList = document.getElementById('resultsList');
+            
+            if (query.length === 0) {
+                resultsList.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-secondary);">${dynamicTranslations[currentLanguage].enter_food_name}</div>`;
+                return;
+            }
+            
+            resultsList.innerHTML = `<div style="text-align:center;padding:40px;"><div class="loading-spinner"></div> ${dynamicTranslations[currentLanguage].searching}</div>`;
+            
+            try {
+                const englishQuery = await translateToEnglish(query);
+                const response = await fetch(`${USDA_URL}/foods/search?query=${encodeURIComponent(englishQuery)}&dataType=Foundation,SR%20Legacy&pageSize=15&api_key=${USDA_API_KEY}`);
+                
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                
+                if (!data.foods || data.foods.length === 0) {
+                    resultsList.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-secondary);">${dynamicTranslations[currentLanguage].no_results}<br><small>${dynamicTranslations[currentLanguage].try_different}</small></div>`;
+                    return;
+                }
+                
+                displayResults(data.foods);
+            } catch (error) {
+                console.error('API hatası:', error);
+                resultsList.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-secondary);">${dynamicTranslations[currentLanguage].connection_error}<br><small>${dynamicTranslations[currentLanguage].try_again}</small></div>`;
+            }
+        }
+        
+        async function displayResults(foods) {
+            const resultsList = document.getElementById('resultsList');
+            resultsList.innerHTML = '';
+            
+            const limitedFoods = foods.slice(0, 10);
+            
+            for (const food of limitedFoods) {
+                const nutrients = food.foodNutrients || [];
+                const calories = nutrients.find(n => n.nutrientName === 'Energy')?.value || 0;
+                const protein = nutrients.find(n => n.nutrientName === 'Protein')?.value || 0;
+                const carbs = nutrients.find(n => n.nutrientName === 'Carbohydrate, by difference')?.value || 0;
+                const fat = nutrients.find(n => n.nutrientName === 'Total lipid (fat)')?.value || 0;
+                
+                let turkishName = food.description;
+                try {
+                    turkishName = await translateToTurkish(food.description);
+                    if (turkishName.length > 60) turkishName = turkishName.substring(0, 57) + '...';
+                } catch (error) {}
+                
+                const div = document.createElement('div');
+                div.className = 'food-result';
+                div.onclick = () => showFoodDetail({
+                    name: turkishName,
+                    calories: Math.round(calories),
+                    protein: Math.round(protein),
+                    carbs: Math.round(carbs),
+                    fat: Math.round(fat)
+                });
+                div.innerHTML = `
+                    <strong>${escapeHtml(turkishName)}</strong>
+                    <div class="food-nutrition">
+                        🔥 ${Math.round(calories)} kcal | 🍗 ${Math.round(protein)}g | 🍚 ${Math.round(carbs)}g | 🧈 ${Math.round(fat)}g
+                    </div>
+                `;
+                resultsList.appendChild(div);
+            }
+        }
+        
+        function showFoodDetail(food) {
+            currentFood = food;
+            currentAmount = 100;
+            currentUnit = 'gram';
+            
+            document.getElementById('detailFoodName').textContent = food.name;
+            document.getElementById('detailCalories').textContent = `${food.calories} kcal / 100g`;
+            document.getElementById('detailProtein').textContent = `${food.protein} g`;
+            document.getElementById('detailCarbs').textContent = `${food.carbs} g`;
+            document.getElementById('detailFat').textContent = `${food.fat} g`;
+            
+            selectUnit('gram');
+            updateTotalCalories();
+            document.getElementById('detailModal').style.display = 'flex';
+        }
+        
+        function selectUnit(unit) {
+            currentUnit = unit;
+            
+            document.querySelectorAll('.unit-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.unit === unit) btn.classList.add('active');
+            });
+            
+            const gramControl = document.getElementById('gramControl');
+            const adetControl = document.getElementById('adetControl');
+            
+            if (unit === 'gram') {
+                gramControl.style.display = 'flex';
+                adetControl.style.display = 'none';
+                currentAmount = parseFloat(document.getElementById('gramAmount').value) || 100;
+            } else {
+                gramControl.style.display = 'none';
+                adetControl.style.display = 'flex';
+                currentAmount = parseFloat(document.getElementById('adetAmount').textContent) || 1;
+            }
+            
+            updateTotalCalories();
+        }
+        
+        function increaseAdet() {
+            let val = parseFloat(document.getElementById('adetAmount').textContent) + 1;
+            document.getElementById('adetAmount').textContent = val;
+            currentAmount = val;
+            updateTotalCalories();
+        }
+        
+        function decreaseAdet() {
+            let val = parseFloat(document.getElementById('adetAmount').textContent) - 1;
+            if (val > 0) {
+                document.getElementById('adetAmount').textContent = val;
+                currentAmount = val;
+                updateTotalCalories();
+            }
+        }
+        
+        document.getElementById('gramAmount')?.addEventListener('input', function() {
+            currentAmount = parseFloat(this.value) || 0;
+            updateTotalCalories();
+        });
+        
+        function updateTotalCalories() {
+            if (!currentFood) return;
+            let multiplier = currentUnit === 'gram' ? currentAmount / 100 : (currentAmount * 150) / 100;
+            document.getElementById('totalCaloriesCalc').textContent = Math.round(currentFood.calories * multiplier);
+            document.getElementById('totalProtein').textContent = Math.round(currentFood.protein * multiplier);
+            document.getElementById('totalCarbs').textContent = Math.round(currentFood.carbs * multiplier);
+            document.getElementById('totalFat').textContent = Math.round(currentFood.fat * multiplier);
+        }
+        
+        function closeDetailModal() {
+            document.getElementById('detailModal').style.display = 'none';
+        }
+        
+        async function saveFood() {
+            if (!currentFood || !currentMealType) {
+                showToast(dynamicTranslations[currentLanguage].error_occurred, 'error');
+                return;
+            }
+            
+            let multiplier = currentUnit === 'gram' ? currentAmount / 100 : (currentAmount * 150) / 100;
+            let amountText = currentUnit === 'gram' ? `${currentAmount} gram` : `${currentAmount} adet`;
+            const dateKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+            
+            const user = auth.currentUser;
+            const storedUser = localStorage.getItem('currentUser');
+            let userId = null;
+            
+            if (user) {
+                userId = user.uid;
+            } else if (storedUser) {
+                const userData = JSON.parse(storedUser);
+                userId = userData.uid;
+            }
+            
+            if (!userId) {
+                let allMeals = localStorage.getItem('allMeals');
+                allMeals = allMeals ? JSON.parse(allMeals) : {};
+                
+                if (!allMeals[dateKey]) {
+                    allMeals[dateKey] = { breakfast: [], lunch: [], dinner: [], snack: [] };
+                }
+                
+                allMeals[dateKey][currentMealType].push({
+                    id: Date.now(),
+                    name: currentFood.name,
+                    amount: amountText,
+                    totalCalories: Math.round(currentFood.calories * multiplier),
+                    protein: Math.round(currentFood.protein * multiplier),
+                    carbs: Math.round(currentFood.carbs * multiplier),
+                    fat: Math.round(currentFood.fat * multiplier)
+                });
+                
+                localStorage.setItem('allMeals', JSON.stringify(allMeals));
+                showToast(`${currentFood.name} (${amountText}) ${dynamicTranslations[currentLanguage].added_success}`, 'success');
+                
+                setTimeout(() => {
+                    window.location.href = `food.html?date=${dateKey}`;
+                }, 800);
+                return;
+            }
+            
+            try {
+                const userRef = doc(db, 'users', userId);
+                const userDoc = await getDoc(userRef);
+                
+                let allMeals = {};
+                if (userDoc.exists()) {
+                    allMeals = userDoc.data().allMeals || {};
+                }
+                
+                if (!allMeals[dateKey]) {
+                    allMeals[dateKey] = { breakfast: [], lunch: [], dinner: [], snack: [] };
+                }
+                
+                allMeals[dateKey][currentMealType].push({
+                    id: Date.now(),
+                    name: currentFood.name,
+                    amount: amountText,
+                    totalCalories: Math.round(currentFood.calories * multiplier),
+                    protein: Math.round(currentFood.protein * multiplier),
+                    carbs: Math.round(currentFood.carbs * multiplier),
+                    fat: Math.round(currentFood.fat * multiplier)
+                });
+                
+                await setDoc(userRef, { allMeals: allMeals }, { merge: true });
+                showToast(`${currentFood.name} (${amountText}) ${dynamicTranslations[currentLanguage].added_success}`, 'success');
+                
+                setTimeout(() => {
+                    window.location.href = `food.html?date=${dateKey}`;
+                }, 800);
+            } catch (error) {
+                console.error('Kayıt hatası:', error);
+                showToast(dynamicTranslations[currentLanguage].save_error, 'error');
+            }
+        }
+        
+        function goBack() {
+            const dateKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+            window.location.href = `food.html?date=${dateKey}`;
+        }
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800', info: '#2196f3' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function updateUserName() {
+            const user = localStorage.getItem('currentUser');
+            const nameSpan = document.getElementById('userNameDisplay');
+            if (user && nameSpan) {
+                const userData = JSON.parse(user);
+                const displayName = localStorage.getItem('userDisplayName') || userData.name || userData.email.split('@')[0];
+                nameSpan.textContent = `👤 ${displayName}`;
+            }
+        }
+        
+        // Sidebar menü
+        const hamburgerBtn = document.getElementById('hamburgerBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarClose = document.getElementById('sidebarClose');
+        
+        function openSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); }
+        function closeSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); }
+        
+        if (hamburgerBtn) {
+            hamburgerBtn.addEventListener('click', openSidebar);
+            sidebarClose.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+        }
+        
+        const statsSectionTitle = document.getElementById('statsSectionTitle');
+        const statsSubmenu = document.getElementById('statsSubmenu');
+        const statsArrow = document.getElementById('statsArrow');
+        
+        if (statsSectionTitle) {
+            statsSectionTitle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                statsSubmenu.classList.toggle('open');
+                statsArrow.classList.toggle('rotate');
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            currentMealType = urlParams.get('meal');
+            const dateParam = urlParams.get('date');
+            
+            if (dateParam) {
+                const [year, month, day] = dateParam.split('-').map(Number);
+                selectedDate = new Date(year, month - 1, day);
+            } else {
+                selectedDate = new Date();
+            }
+            
+            updateDateBadge();
+            
+            document.getElementById('foodSearch').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') searchFood();
+            });
+            
+            updateUserName();
+        });
+        
+        window.searchFood = searchFood;
+        window.selectUnit = selectUnit;
+        window.increaseAdet = increaseAdet;
+        window.decreaseAdet = decreaseAdet;
+        window.closeDetailModal = closeDetailModal;
+        window.saveFood = saveFood;
+        window.goBack = goBack;
+        
+        // Statik dil uygulaması
+        applyStaticLanguage();
+    </script>
+</body>
+</html>

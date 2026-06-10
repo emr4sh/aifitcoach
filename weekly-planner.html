@@ -1,0 +1,623 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Haftalık Program Oluştur</title>
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100% !important; overflow-x: hidden !important; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); }
+        .app-container { max-width: 500px; margin: 0 auto; min-height: 100vh; background: var(--bg-primary); padding-bottom: 100px; }
+
+        /* Header */
+        .edit-header {
+            display: flex; align-items: center; gap: 16px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-header);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .back-btn {
+            width: 38px; height: 38px; border-radius: 50%;
+            border: 1px solid var(--border); background: var(--bg-secondary);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; color: var(--text-primary);
+        }
+        .edit-header h1 { font-size: 18px; font-weight: 700; flex: 1; }
+        .step-badge {
+            background: var(--primary-soft); color: var(--primary);
+            padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+        }
+
+        /* Step indicator */
+        .steps-bar {
+            display: flex; gap: 0;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+        }
+        .step-item {
+            flex: 1; padding: 10px; text-align: center;
+            font-size: 11px; font-weight: 600; color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .step-item.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .step-item.done { color: #22c55e; }
+
+        /* Step containers */
+        .step-page { display: none; }
+        .step-page.active { display: block; }
+
+        /* Step 1 — Program name */
+        .prog-name-wrap {
+            padding: 24px 20px;
+        }
+        .prog-name-wrap label { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; display: block; }
+        .prog-name-input {
+            width: 100%; background: var(--bg-secondary);
+            border: 2px solid var(--border); border-radius: 16px;
+            padding: 14px 16px; font-size: 16px; font-weight: 600;
+            transition: border-color 0.2s;
+        }
+        .prog-name-input:focus { outline: none; border-color: var(--primary); }
+
+        /* Step 2 — Day builder */
+        .week-grid {
+            display: flex; flex-direction: column; gap: 8px;
+            padding: 16px;
+        }
+        .day-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+        .day-card.has-plan { border-color: var(--primary); }
+        .day-card.is-rest { border-color: #3b82f6; opacity: 0.7; }
+
+        .day-header {
+            display: flex; align-items: center;
+            padding: 12px 16px; gap: 10px;
+            cursor: pointer;
+        }
+        .day-number {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: var(--bg-secondary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700;
+            flex-shrink: 0;
+        }
+        .day-card.has-plan .day-number { background: var(--primary); color: white; }
+        .day-card.is-rest .day-number { background: #3b82f6; color: white; }
+        .day-name { font-size: 14px; font-weight: 600; flex: 1; }
+        .day-summary { font-size: 11px; color: var(--text-secondary); }
+        .day-chevron { font-size: 12px; color: var(--text-muted); transition: transform 0.3s; }
+        .day-card.open .day-chevron { transform: rotate(180deg); }
+
+        .day-body {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.4s ease;
+            border-top: 0px solid var(--border);
+        }
+        .day-card.open .day-body {
+            max-height: 2000px; overflow-y: auto;
+            border-top: 1px solid var(--border);
+        }
+        .day-body-inner { padding: 14px 16px 16px; }
+
+        /* Rest toggle */
+        .rest-toggle {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .rest-label { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .rest-label i { color: #3b82f6; }
+        .toggle-switch { position: relative; width: 44px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-track {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--border); border-radius: 12px; cursor: pointer; transition: 0.3s;
+        }
+        .toggle-track::before {
+            content: ''; position: absolute;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: white; top: 3px; left: 3px; transition: 0.3s;
+        }
+        .toggle-switch input:checked + .toggle-track { background: #3b82f6; }
+        .toggle-switch input:checked + .toggle-track::before { transform: translateX(20px); }
+
+        /* Muscle chips */
+        .muscle-section-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+        .muscle-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+        .muscle-chip {
+            padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+            border: 1.5px solid var(--border); background: var(--bg-secondary);
+            cursor: pointer; transition: all 0.15s;
+        }
+        .muscle-chip.selected { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Exercise checkboxes */
+        .exercise-checks { display: flex; flex-direction: column; gap: 6px; }
+        .ex-check {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 12px;
+            background: var(--bg-secondary); cursor: pointer;
+            transition: background 0.15s;
+        }
+        .ex-check:hover { background: var(--primary-soft); }
+        .ex-check.checked { background: var(--primary-soft); }
+        .ex-check-box {
+            width: 20px; height: 20px; border-radius: 6px;
+            border: 2px solid var(--border); flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; color: white;
+            transition: all 0.15s;
+        }
+        .ex-check.checked .ex-check-box { background: var(--primary); border-color: var(--primary); }
+        .ex-check-name { font-size: 13px; font-weight: 500; }
+
+        /* No muscle selected placeholder */
+        .no-muscle-msg {
+            text-align: center; padding: 16px;
+            font-size: 12px; color: var(--text-muted);
+        }
+
+        /* Bottom fixed bar */
+        .fixed-bottom {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            max-width: 500px; margin: 0 auto;
+            background: var(--bg-header); padding: 14px 20px;
+            border-top: 1px solid var(--border); z-index: 100;
+            display: flex; gap: 10px;
+        }
+        .btn-secondary2 {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 30px; padding: 12px 20px; font-size: 14px; font-weight: 600;
+            cursor: pointer; color: var(--text-primary);
+        }
+        .btn-primary2 {
+            flex: 1; background: var(--primary); color: white;
+            border: none; border-radius: 30px; padding: 12px;
+            font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-primary2:hover { background: var(--primary-dark); }
+        .btn-primary2:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Summary step */
+        .summary-day-row {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 14px 16px; margin: 0 16px 10px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .summary-day-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+        }
+        .summary-day-info { flex: 1; }
+        .summary-day-name { font-size: 13px; font-weight: 700; }
+        .summary-day-detail { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 100px; left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px; border-radius: 30px; color: white;
+            z-index: 9999; font-size: 14px;
+            animation: fadeOut 2.5s forwards;
+        }
+        @keyframes fadeOut { 0%,70% { opacity:1; } 100% { opacity:0; visibility:hidden; } }
+    </style>
+    <!-- Mobile responsiveness fixes -->
+    <style>
+        html, body { width: 100% !important; overflow-x: hidden !important; }
+        .app-container { width: 100% !important; overflow-x: hidden !important; }
+        .bottom-nav { width: 100% !important; }
+    </style>
+
+</head>
+<body>
+<div class="app-container">
+    <div class="edit-header">
+        <button class="back-btn" onclick="goBack()"><i class="fas fa-arrow-left"></i></button>
+        <h1>Haftalık Program</h1>
+        <span class="step-badge" id="stepBadge">Adım 1/3</span>
+    </div>
+
+    <div class="steps-bar">
+        <div class="step-item active" id="stepTab1"><i class="fas fa-tag"></i> Ad</div>
+        <div class="step-item" id="stepTab2"><i class="fas fa-calendar-week"></i> Günler</div>
+        <div class="step-item" id="stepTab3"><i class="fas fa-check"></i> Özet</div>
+    </div>
+
+    <!-- STEP 1: Program Name -->
+    <div class="step-page active" id="stepPage1">
+        <div class="prog-name-wrap">
+            <label>Program Adı</label>
+            <input type="text" class="prog-name-input" id="progNameInput" placeholder="Örn: PPL Split, Push Day..." maxlength="40">
+            <p style="font-size:12px; color:var(--text-secondary); margin-top:12px;">
+                <i class="fas fa-info-circle"></i> Sonraki adımda haftanın her günü için egzersizleri belirleyeceksin.
+            </p>
+        </div>
+    </div>
+
+    <!-- STEP 2: Day builder -->
+    <div class="step-page" id="stepPage2">
+        <div class="week-grid" id="weekGrid">
+            <!-- JS ile doldurulacak -->
+        </div>
+    </div>
+
+    <!-- STEP 3: Summary -->
+    <div class="step-page" id="stepPage3">
+        <div style="padding:20px 16px 10px;">
+            <h2 style="font-size:16px;font-weight:700;">Program Özeti</h2>
+            <p style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Kaydetmeden önce kontrol et</p>
+        </div>
+        <div id="summaryList"></div>
+    </div>
+</div>
+
+<div class="fixed-bottom" id="fixedBottom">
+    <button class="btn-secondary2" id="prevBtn" style="display:none;" onclick="prevStep()">Geri</button>
+    <button class="btn-primary2" id="nextBtn" onclick="nextStep()">Devam →</button>
+</div>
+
+<script type="module">
+import { initializeApp }    from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+    authDomain: "aifitcoach-13c0e.firebaseapp.com",
+    projectId: "aifitcoach-13c0e",
+    storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+    messagingSenderId: "919692419523",
+    appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+// ======= DATA =======
+const DAY_NAMES = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const MUSCLE_LABELS = {
+    chest: '💪 Göğüs', shoulders: '🔴 Omuz', biceps: '💪 Biceps',
+    triceps: '🦾 Triceps', back: '🔵 Sırt', abs: '⚡ Karın', legs: '🦵 Bacak', forearm: '🤜 Ön Kol'
+};
+const EXERCISES_BY_MUSCLE = {
+    chest: ['Bench Press','Incline Dumbbell Press','Dumbbell Fly','Cable Crossover','Dips'],
+    shoulders: ['Shoulder Press','Lateral Raise','Front Raise','Rear Delt Fly'],
+    biceps: ['Barbell Curl','Dumbbell Curl','Hammer Curl','Concentration Curl'],
+    triceps: ['Tricep Pushdown','Skull Crusher','Overhead Extension','Tricep Dips'],
+    back: ['Lat Pulldown','Barbell Row','Pull Up','Deadlift'],
+    abs: ['Crunch','Leg Raise','Plank','Russian Twist'],
+    legs: ['Squat','Lunge','Leg Press','Romanian Deadlift'],
+    forearm: ['Wrist Curl','Reverse Wrist Curl','Farmer\'s Walk']
+};
+
+// Day plan: dayPlans[0..6] = { rest: bool, muscles: [...], exercises: [...] }
+let dayPlans = Array.from({ length: 7 }, () => ({ rest: false, muscles: [], exercises: [] }));
+
+let currentStep = 1;
+let currentUserId = null;
+let editProgramId = null;
+
+onAuthStateChanged(auth, u => { if (u) currentUserId = u.uid; });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const eId = params.get('editId');
+    if (eId) {
+        editProgramId = eId;
+        loadProgramForEdit(eId);
+    }
+});
+
+function loadProgramForEdit(id) {
+    const stored = JSON.parse(localStorage.getItem('weeklyPrograms') || '[]');
+    const prog = stored.find(p => p.id === id);
+    if (!prog) return;
+    
+    document.getElementById('progNameInput').value = prog.title || '';
+    
+    // Yüklenen günleri state'e aktar
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+        const pDay = prog.days[dayIdx] || { rest: false, muscles: [], exercises: [] };
+        dayPlans[dayIdx] = {
+            rest: pDay.rest || false,
+            muscles: pDay.muscles || [],
+            exercises: pDay.exercises || []
+        };
+    }
+    
+    document.getElementById('stepBadge').textContent = `Düzenleniyor...`;
+}
+
+// ======= STEP NAVIGATION =======
+function goBack() { window.location.href = 'dashboard.html'; }
+window.goBack = goBack;
+
+function updateStepUI() {
+    for (let i = 1; i <= 3; i++) {
+        document.getElementById(`stepPage${i}`).classList.toggle('active', i === currentStep);
+        const tab = document.getElementById(`stepTab${i}`);
+        tab.classList.remove('active','done');
+        if (i === currentStep) tab.classList.add('active');
+        else if (i < currentStep) tab.classList.add('done');
+    }
+    document.getElementById('stepBadge').textContent = `Adım ${currentStep}/3`;
+    document.getElementById('prevBtn').style.display = currentStep > 1 ? 'block' : 'none';
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = currentStep === 3 ? '✅ Kaydet' : 'Devam →';
+}
+
+function nextStep() {
+    if (currentStep === 1) {
+        const name = document.getElementById('progNameInput').value.trim();
+        if (!name) { showToast('Program adı girin', 'error'); return; }
+        currentStep = 2;
+        renderWeekGrid();
+    } else if (currentStep === 2) {
+        const hasAny = dayPlans.some(d => !d.rest && d.exercises.length > 0);
+        if (!hasAny) { showToast('En az bir güne egzersiz ekleyin', 'error'); return; }
+        currentStep = 3;
+        renderSummary();
+    } else if (currentStep === 3) {
+        saveWeeklyProgram();
+        return;
+    }
+    updateStepUI();
+}
+window.nextStep = nextStep;
+
+function prevStep() {
+    if (currentStep > 1) { currentStep--; updateStepUI(); }
+}
+window.prevStep = prevStep;
+
+// ======= WEEK GRID =======
+function renderWeekGrid() {
+    const grid = document.getElementById('weekGrid');
+    grid.innerHTML = '';
+    for (let d = 1; d <= 7; d++) {
+        const dayIdx = d % 7; // 1=Mon..6=Sat, 0=Sun
+        const plan = dayPlans[dayIdx];
+        const card = document.createElement('div');
+        card.className = `day-card${plan.rest ? ' is-rest' : (plan.exercises.length > 0 ? ' has-plan' : '')}`;
+        card.id = `dayCard${dayIdx}`;
+
+        const summary = plan.rest ? '😴 Dinlenme' :
+            plan.exercises.length > 0 ? `${plan.exercises.length} egzersiz · ${plan.muscles.map(m => MUSCLE_LABELS[m]?.split(' ')[1] || m).join(', ')}` :
+            'Henüz plan yok';
+
+        card.innerHTML = `
+        <div class="day-header" onclick="toggleDay(${dayIdx})">
+            <div class="day-number">${d}</div>
+            <div>
+                <div class="day-name">${DAY_NAMES[dayIdx]}</div>
+                <div class="day-summary" id="daySummary${dayIdx}">${summary}</div>
+            </div>
+            <i class="fas fa-chevron-down day-chevron"></i>
+        </div>
+        <div class="day-body" id="dayBody${dayIdx}">
+            <div class="day-body-inner">
+                <div class="rest-toggle">
+                    <span class="rest-label"><i class="fas fa-bed"></i> Dinlenme Günü</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="restToggle${dayIdx}" ${plan.rest ? 'checked' : ''} onchange="toggleRest(${dayIdx})">
+                        <span class="toggle-track"></span>
+                    </label>
+                </div>
+                <div id="exercisePicker${dayIdx}" style="${plan.rest ? 'display:none' : ''}">
+                    <div class="muscle-section-title">Kas Grupları Seç</div>
+                    <div class="muscle-chips" id="muscleChips${dayIdx}">
+                        ${Object.entries(MUSCLE_LABELS).map(([key, label]) =>
+                            `<span class="muscle-chip${plan.muscles.includes(key) ? ' selected' : ''}"
+                                onclick="toggleMuscle(${dayIdx},'${key}')">${label}</span>`
+                        ).join('')}
+                    </div>
+                    <div class="muscle-section-title" style="margin-top:4px;">Egzersizler</div>
+                    <div class="exercise-checks" id="exerciseChecks${dayIdx}">
+                        ${renderExerciseChecks(dayIdx)}
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        grid.appendChild(card);
+    }
+}
+
+function renderExerciseChecks(dayIdx) {
+    const plan = dayPlans[dayIdx];
+    if (plan.muscles.length === 0) {
+        return `<div class="no-muscle-msg"><i class="fas fa-hand-point-up"></i> Yukarıdan kas grubu seç</div>`;
+    }
+    let html = '';
+    plan.muscles.forEach(muscle => {
+        (EXERCISES_BY_MUSCLE[muscle] || []).forEach(exName => {
+            const checked = plan.exercises.includes(exName);
+            html += `<div class="ex-check${checked ? ' checked':''}" onclick="toggleExercise(${dayIdx},'${exName.replace(/'/g,"\\'")}')">
+                <div class="ex-check-box">${checked ? '<i class="fas fa-check"></i>' : ''}</div>
+                <span class="ex-check-name">${exName}</span>
+            </div>`;
+        });
+    });
+    return html || `<div class="no-muscle-msg">Bu kaslar için egzersiz bulunamadı</div>`;
+}
+
+window.toggleDay = function(dayIdx) {
+    const card = document.getElementById(`dayCard${dayIdx}`);
+    const body = document.getElementById(`dayBody${dayIdx}`);
+    card.classList.toggle('open');
+};
+
+window.toggleRest = function(dayIdx) {
+    dayPlans[dayIdx].rest = document.getElementById(`restToggle${dayIdx}`).checked;
+    if (dayPlans[dayIdx].rest) {
+        dayPlans[dayIdx].muscles = [];
+        dayPlans[dayIdx].exercises = [];
+    }
+    // re-render just this card
+    renderWeekGrid();
+    // reopen the toggled card
+    const card = document.getElementById(`dayCard${dayIdx}`);
+    card.classList.add('open');
+    document.getElementById(`dayBody${dayIdx}`).style.maxHeight = '600px';
+};
+
+window.toggleMuscle = function(dayIdx, muscle) {
+    const plan = dayPlans[dayIdx];
+    const idx = plan.muscles.indexOf(muscle);
+    if (idx === -1) {
+        plan.muscles.push(muscle);
+    } else {
+        plan.muscles.splice(idx, 1);
+        // Remove exercises from that muscle
+        plan.exercises = plan.exercises.filter(ex => !EXERCISES_BY_MUSCLE[muscle]?.includes(ex));
+    }
+    // Re-render chips + checks
+    document.getElementById(`muscleChips${dayIdx}`).innerHTML =
+        Object.entries(MUSCLE_LABELS).map(([key, label]) =>
+            `<span class="muscle-chip${plan.muscles.includes(key) ? ' selected' : ''}"
+                onclick="toggleMuscle(${dayIdx},'${key}')">${label}</span>`
+        ).join('');
+    document.getElementById(`exerciseChecks${dayIdx}`).innerHTML = renderExerciseChecks(dayIdx);
+};
+
+window.toggleExercise = function(dayIdx, exName) {
+    const plan = dayPlans[dayIdx];
+    const idx = plan.exercises.indexOf(exName);
+    if (idx === -1) plan.exercises.push(exName);
+    else plan.exercises.splice(idx, 1);
+    document.getElementById(`exerciseChecks${dayIdx}`).innerHTML = renderExerciseChecks(dayIdx);
+    // Update summary
+    const summary = plan.exercises.length > 0
+        ? `${plan.exercises.length} egzersiz · ${plan.muscles.map(m => MUSCLE_LABELS[m]?.split(' ')[1] || m).join(', ')}`
+        : 'Henüz plan yok';
+    document.getElementById(`daySummary${dayIdx}`).textContent = summary;
+    const card = document.getElementById(`dayCard${dayIdx}`);
+    card.classList.toggle('has-plan', plan.exercises.length > 0);
+};
+
+// ======= SUMMARY =======
+function renderSummary() {
+    const list = document.getElementById('summaryList');
+    const colors = ['#ef4444','#f97316','#eab308','#22c55e','#3b82f6','#8b5cf6','#ec4899'];
+    list.innerHTML = '';
+    for (let d = 1; d <= 7; d++) {
+        const dayIdx = d % 7;
+        const plan = dayPlans[dayIdx];
+        const div = document.createElement('div');
+        div.className = 'summary-day-row';
+        if (plan.rest) {
+            div.innerHTML = `
+                <div class="summary-day-dot" style="background:#3b82f6;"></div>
+                <div class="summary-day-info">
+                    <div class="summary-day-name">${DAY_NAMES[dayIdx]}</div>
+                    <div class="summary-day-detail">😴 Dinlenme günü</div>
+                </div>`;
+        } else if (plan.exercises.length > 0) {
+            div.innerHTML = `
+                <div class="summary-day-dot" style="background:${colors[d % colors.length]};"></div>
+                <div class="summary-day-info">
+                    <div class="summary-day-name">${DAY_NAMES[dayIdx]}</div>
+                    <div class="summary-day-detail">${plan.muscles.map(m => MUSCLE_LABELS[m]).join(', ')}</div>
+                    <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">${plan.exercises.join(' · ')}</div>
+                </div>
+                <span style="font-size:11px;font-weight:700;color:var(--primary);">${plan.exercises.length} ex</span>`;
+        } else {
+            div.innerHTML = `
+                <div class="summary-day-dot" style="background:var(--border);"></div>
+                <div class="summary-day-info">
+                    <div class="summary-day-name" style="color:var(--text-muted);">${DAY_NAMES[dayIdx]}</div>
+                    <div class="summary-day-detail">Plan yok</div>
+                </div>`;
+        }
+        list.appendChild(div);
+    }
+}
+
+// ======= SAVE =======
+async function saveWeeklyProgram() {
+    const btn = document.getElementById('nextBtn');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+
+    const name = document.getElementById('progNameInput').value.trim();
+    const program = {
+        id: editProgramId || ('wp_' + Date.now()),
+        type: 'weekly',
+        title: name,
+        createdAt: new Date().toISOString(), // Keep it or update updatedAt
+        days: {}
+    };
+
+    // Build days object: key = dayIndex (0-6)
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+        const plan = dayPlans[dayIdx];
+        program.days[dayIdx] = {
+            rest: plan.rest,
+            muscles: plan.muscles,
+            exercises: plan.exercises
+        };
+    }
+
+    // Save to localStorage
+    let stored = JSON.parse(localStorage.getItem('weeklyPrograms') || '[]');
+    if (editProgramId) {
+        stored = stored.map(p => p.id === editProgramId ? program : p);
+    } else {
+        stored.push(program);
+    }
+    localStorage.setItem('weeklyPrograms', JSON.stringify(stored));
+
+    // Also store as active weekly program (used by heatmap)
+    if (localStorage.getItem('activeWeeklyProgramId') === editProgramId) {
+        localStorage.setItem('activeWeeklyProgram', JSON.stringify(program));
+    }
+
+    // Save to Firebase
+    try {
+        const user = auth.currentUser;
+        const storedUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        const uid = (user?.uid) || storedUser?.uid;
+        if (uid) {
+            const ref = doc(db, 'users', uid);
+            const snap = await getDoc(ref);
+            let existing = snap.exists() ? (snap.data().weeklyPrograms || []) : [];
+            if (editProgramId) {
+                existing = existing.map(p => p.id === editProgramId ? program : p);
+            } else {
+                existing.push(program);
+            }
+            await setDoc(ref, { weeklyPrograms: existing }, { merge: true });
+        }
+    } catch(e) { console.error('Firebase save error:', e); }
+
+    showToast(`✅ "${name}" programı kaydedildi!`, 'success');
+    setTimeout(() => window.location.href = 'dashboard.html', 1400);
+}
+
+// ======= UTILS =======
+function showToast(msg, type) {
+    const colors = { success:'#22c55e', error:'#ef4444', warning:'#f97316' };
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.style.background = colors[type] || colors.success;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+}
+
+// Init
+updateStepUI();
+</script>
+</body>
+</html>

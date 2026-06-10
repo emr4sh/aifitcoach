@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI FitCoach - Kayıt Ol</title>
+    
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        
+        const savedLang = localStorage.getItem('onboardingLang') || 'tr';
+        document.documentElement.setAttribute('data-lang', savedLang);
+    </script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        .auth-card {
+            background: var(--bg-card);
+            border-radius: 32px;
+            padding: 32px;
+            margin: 20px;
+            border: 1px solid var(--border);
+        }
+        .auth-input {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 14px 18px;
+            width: 100%;
+            margin-bottom: 16px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        .auth-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            padding: 14px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid white;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 30px;
+            color: white;
+            z-index: 1000;
+            font-size: 14px;
+            animation: fadeOut 2s forwards;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 18px;
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 10px;
+            gap: 4px;
+        }
+        .nav-item i {
+            font-size: 20px;
+        }
+        .nav-item.active {
+            color: var(--primary);
+        }
+        
+        /* Dil seçici - sağ üst */
+        .top-lang-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .top-lang-selector i {
+            color: var(--primary);
+        }
+        .top-lang-selector span {
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Sağ üst Dil Seçici -->
+    <div class="top-lang-selector" id="topLangSelector">
+        <i class="fas fa-globe"></i>
+        <span id="headerLangText">TR</span>
+        <i class="fas fa-chevron-down" style="font-size: 10px;"></i>
+    </div>
+    
+    <div class="app-container">
+        <div class="top-bar">
+            <div class="logo"><i class="fas fa-dumbbell"></i> AI FitCoach</div>
+            <div><span id="userNameDisplay"></span></div>
+        </div>
+        
+        <div class="auth-card">
+            <div style="text-align:center;margin-bottom:24px;">
+                <i class="fas fa-dumbbell" style="font-size:48px;color:var(--primary);"></i>
+                <h1>AI FitCoach</h1>
+                <p id="registerSubtitle" style="color: var(--text-secondary);">Yeni hesap oluştur</p>
+            </div>
+            
+            <input type="text" id="regName" class="auth-input" placeholder="Adınız Soyadınız" autocomplete="off">
+            <input type="email" id="regEmail" class="auth-input" placeholder="E-posta" autocomplete="off">
+            <input type="password" id="regPassword" class="auth-input" placeholder="Şifre (en az 6 karakter)" autocomplete="new-password">
+            <input type="password" id="regConfirm" class="auth-input" placeholder="Şifre Tekrar" autocomplete="new-password">
+            
+            <button class="btn-primary" id="registerBtn">Kayıt Ol</button>
+            
+            <div style="text-align:center;margin-top:16px;">
+                <a href="login.html" id="loginLink">Zaten hesabın var mı? Giriş Yap</a>
+            </div>
+        </div>
+        
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span>ANA SAYFA</span></a>
+            <a href="food.html" class="nav-item"><i class="fas fa-utensils"></i><span>KALORİ</span></a>
+            <a href="dashboard.html" class="nav-item"><i class="fas fa-calendar-alt"></i><span>ANTRENMAN</span></a>
+            <a href="progress.html" class="nav-item"><i class="fas fa-chart-line"></i><span>GELİŞİM</span></a>
+            <a href="profile.html" class="nav-item"><i class="fas fa-user"></i><span>PROFİL</span></a>
+        </nav>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, fetchSignInMethodsForEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKFa5uaLdSAfEQn9q3RF1S90aciQuEmnA",
+            authDomain: "aifitcoach-13c0e.firebaseapp.com",
+            projectId: "aifitcoach-13c0e",
+            storageBucket: "aifitcoach-13c0e.firebasestorage.app",
+            messagingSenderId: "919692419523",
+            appId: "1:919692419523:web:0e7568d68407d0c71e9d76",
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const regName = document.getElementById('regName');
+        const regEmail = document.getElementById('regEmail');
+        const regPassword = document.getElementById('regPassword');
+        const regConfirm = document.getElementById('regConfirm');
+        const registerBtn = document.getElementById('registerBtn');
+        
+        // Dil verileri
+        const translations = {
+            tr: {
+                register_subtitle: "Yeni hesap oluştur",
+                name_placeholder: "Adınız Soyadınız",
+                email_placeholder: "E-posta",
+                password_placeholder: "Şifre (en az 6 karakter)",
+                confirm_placeholder: "Şifre Tekrar",
+                register_btn: "Kayıt Ol",
+                login_link: "Zaten hesabın var mı? Giriş Yap",
+                toast_name_required: "Lütfen adınızı girin",
+                toast_email_required: "Lütfen e-posta girin",
+                toast_password_required: "Lütfen şifre girin",
+                toast_password_mismatch: "Şifreler eşleşmiyor",
+                toast_password_short: "Şifre en az 6 karakter olmalı",
+                toast_invalid_email: "Geçerli bir e-posta adresi girin",
+                toast_email_exists: "Bu e-posta adresi zaten kullanımda!",
+                toast_google_exists: "Bu e-posta ile Google hesabı zaten kayıtlı. Lütfen 'Google ile Giriş' yapın.",
+                toast_register_success: "✅ Hesap başarıyla oluşturuldu! Yönlendiriliyorsunuz..."
+            },
+            en: {
+                register_subtitle: "Create new account",
+                name_placeholder: "Your full name",
+                email_placeholder: "Email",
+                password_placeholder: "Password (min 6 characters)",
+                confirm_placeholder: "Confirm Password",
+                register_btn: "Sign Up",
+                login_link: "Already have an account? Sign In",
+                toast_name_required: "Please enter your name",
+                toast_email_required: "Please enter your email",
+                toast_password_required: "Please enter your password",
+                toast_password_mismatch: "Passwords do not match",
+                toast_password_short: "Password must be at least 6 characters",
+                toast_invalid_email: "Please enter a valid email address",
+                toast_email_exists: "This email address is already in use!",
+                toast_google_exists: "This email is already registered with Google. Please use 'Sign in with Google'.",
+                toast_register_success: "✅ Account created successfully! Redirecting..."
+            }
+        };
+        
+        let currentLang = localStorage.getItem('onboardingLang') || 'tr';
+        
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('onboardingLang', lang);
+            document.documentElement.setAttribute('data-lang', lang);
+            
+            document.getElementById('headerLangText').textContent = lang.toUpperCase();
+            document.getElementById('registerSubtitle').textContent = translations[lang].register_subtitle;
+            document.getElementById('regName').placeholder = translations[lang].name_placeholder;
+            document.getElementById('regEmail').placeholder = translations[lang].email_placeholder;
+            document.getElementById('regPassword').placeholder = translations[lang].password_placeholder;
+            document.getElementById('regConfirm').placeholder = translations[lang].confirm_placeholder;
+            document.getElementById('registerBtn').textContent = translations[lang].register_btn;
+            document.getElementById('loginLink').textContent = translations[lang].login_link;
+        }
+        
+        // Dil seçici dropdown
+        const topLangSelector = document.getElementById('topLangSelector');
+        let langDropdown = null;
+        
+        topLangSelector.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (langDropdown) {
+                langDropdown.remove();
+                langDropdown = null;
+                return;
+            }
+            
+            langDropdown = document.createElement('div');
+            langDropdown.style.cssText = `
+                position: fixed;
+                top: 70px;
+                right: 20px;
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                padding: 8px 0;
+                min-width: 120px;
+                z-index: 1000;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            `;
+            
+            const trOption = document.createElement('div');
+            trOption.textContent = 'Türkçe';
+            trOption.style.cssText = `padding: 10px 16px; cursor: pointer; font-size: 14px; ${currentLang === 'tr' ? 'color: var(--primary); font-weight: 500;' : ''}`;
+            trOption.onclick = () => { changeLanguage('tr'); langDropdown.remove(); langDropdown = null; };
+            
+            const enOption = document.createElement('div');
+            enOption.textContent = 'English';
+            enOption.style.cssText = `padding: 10px 16px; cursor: pointer; font-size: 14px; ${currentLang === 'en' ? 'color: var(--primary); font-weight: 500;' : ''}`;
+            enOption.onclick = () => { changeLanguage('en'); langDropdown.remove(); langDropdown = null; };
+            
+            langDropdown.appendChild(trOption);
+            langDropdown.appendChild(enOption);
+            document.body.appendChild(langDropdown);
+        });
+        
+        document.addEventListener('click', () => {
+            if (langDropdown) {
+                langDropdown.remove();
+                langDropdown = null;
+            }
+        });
+        
+        function showToast(message, type) {
+            const colors = { success: '#4caf50', error: '#f44336', warning: '#ff9800', info: '#2196f3' };
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = colors[type] || colors.success;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        async function handleRegister() {
+            const name = regName.value.trim();
+            const email = regEmail.value.trim();
+            const password = regPassword.value;
+            const confirm = regConfirm.value;
+            
+            if (!name) { showToast(translations[currentLang].toast_name_required, 'error'); return; }
+            if (!email) { showToast(translations[currentLang].toast_email_required, 'error'); return; }
+            if (!password) { showToast(translations[currentLang].toast_password_required, 'error'); return; }
+            if (password !== confirm) { showToast(translations[currentLang].toast_password_mismatch, 'error'); return; }
+            if (password.length < 6) { showToast(translations[currentLang].toast_password_short, 'error'); return; }
+            
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) { showToast(translations[currentLang].toast_invalid_email, 'error'); return; }
+            
+            registerBtn.disabled = true;
+            registerBtn.innerHTML = '<span class="loading-spinner"></span> ' + (currentLang === 'tr' ? 'Hesap oluşturuluyor...' : 'Creating account...');
+            
+            try {
+                const signInMethods = await fetchSignInMethodsForEmail(auth, email);
+                
+                if (signInMethods && signInMethods.length > 0) {
+                    if (signInMethods.includes('google.com')) {
+                        showToast(translations[currentLang].toast_google_exists, 'error');
+                    } else {
+                        showToast(translations[currentLang].toast_email_exists, 'error');
+                    }
+                    registerBtn.disabled = false;
+                    registerBtn.innerHTML = translations[currentLang].register_btn;
+                    return;
+                }
+                
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                const defaultProfile = {
+                    age: null, height: null, weight: null, gender: 'erkek', activity: 1.55, goal: 'maintain'
+                };
+                
+                await setDoc(doc(db, 'users', user.uid), {
+                    email: email,
+                    displayName: name,
+                    name: name,
+                    createdAt: new Date().toISOString(),
+                    profile: defaultProfile,
+                    myPrograms: [],
+                    progressPhotos: [],
+                    allMeals: {},
+                    allWaterData: {},
+                    dailyGoal: 2000,
+                    provider: 'email'
+                });
+                
+                localStorage.setItem('currentUser', JSON.stringify({
+                    uid: user.uid,
+                    email: email,
+                    name: name
+                }));
+                localStorage.setItem('userDisplayName', name);
+                localStorage.setItem('userProfile', JSON.stringify(defaultProfile));
+                localStorage.setItem('myPrograms', JSON.stringify([]));
+                localStorage.setItem('progressPhotos', JSON.stringify([]));
+                localStorage.setItem('allMeals', JSON.stringify({}));
+                localStorage.setItem('allWaterData', JSON.stringify({}));
+                localStorage.setItem('dailyGoal', '2000');
+                
+                showToast(translations[currentLang].toast_register_success, 'success');
+                
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Kayıt hatası:', error);
+                let message = currentLang === 'tr' ? 'Kayıt sırasında bir hata oluştu.' : 'An error occurred during registration.';
+                if (error.code === 'auth/email-already-in-use') {
+                    message = translations[currentLang].toast_email_exists;
+                } else if (error.code === 'auth/invalid-email') {
+                    message = translations[currentLang].toast_invalid_email;
+                } else if (error.code === 'auth/weak-password') {
+                    message = translations[currentLang].toast_password_short;
+                }
+                showToast(message, 'error');
+                registerBtn.disabled = false;
+                registerBtn.innerHTML = translations[currentLang].register_btn;
+            }
+        }
+        
+        registerBtn.addEventListener('click', handleRegister);
+        
+        [regName, regEmail, regPassword, regConfirm].forEach(input => {
+            input.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleRegister(); });
+        });
+        
+        changeLanguage(currentLang);
+    </script>
+</body>
+</html>

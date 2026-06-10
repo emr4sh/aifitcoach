@@ -1,0 +1,11 @@
+# Tüm sayfaları index.html'e yönlendir (SPA için)
+/*    /index.html   200
+
+# Onboarding sayfası özel yönlendirme (isteğe bağlı)
+/onboarding.html    /onboarding.html   200
+
+# 404 sayfası (opsiyonel)
+/*    /index.html   404
+
+# Netlify Redirects - SPA desteği
+/*    /index.html   200
